@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistem Pintar SK Melekek v25.0 • Guru & Audit Merit</title>
+    <title>Sistem Pintar SK Melekek v26.4 • Statistik Tahunan, Ranking Guru & Lencana Murid</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -151,6 +151,73 @@
             font-size:.75rem;
             font-weight:700;
             margin-bottom:12px;
+        }
+        .stats-year-note {
+            background:#eff6ff;
+            border:1px solid #bfdbfe;
+            color:#1e40af;
+            border-radius:14px;
+            padding:11px 13px;
+            font-size:.76rem;
+            font-weight:700;
+            line-height:1.5;
+            margin:10px 0 12px;
+        }
+        .guru-ranking-card {
+            background:#fff;
+            border:1px solid #e2e8f0;
+            border-radius:18px;
+            padding:13px;
+            margin-bottom:10px;
+            display:flex;
+            gap:11px;
+            align-items:center;
+        }
+        .guru-ranking-info { flex:1; min-width:0; }
+        .guru-ranking-info b { display:block; word-break:break-word; }
+        .guru-ranking-info small { color:var(--gray-600); font-size:.72rem; }
+        .guru-ranking-stats { text-align:right; white-space:nowrap; }
+        .guru-ranking-stats b { display:block; color:#1d4ed8; font-size:.95rem; }
+        .guru-ranking-stats small { color:var(--gray-600); font-size:.68rem; }
+        .lencana-tertinggi {
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            vertical-align:middle;
+            margin-top:5px;
+            padding:5px 9px 5px 5px;
+            border-radius:12px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            max-width:100%;
+        }
+        .lencana-tertinggi svg { flex:0 0 auto; display:block; }
+        .lencana-tertinggi b { font-size:.7rem; letter-spacing:.45px; }
+        .lencana-tertinggi small { display:block; color:var(--gray-600); font-size:.63rem; font-weight:700; }
+        .lencana-koleksi {
+            display:flex;
+            flex-wrap:wrap;
+            gap:7px;
+            margin-top:10px;
+        }
+        .lencana-koleksi-item {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:3px;
+            min-width:54px;
+            padding:6px 5px;
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            border-radius:11px;
+        }
+        .lencana-koleksi-item span { font-size:.58rem; font-weight:800; color:#334155; text-align:center; }
+        .lencana-belum { color:#64748b; font-size:.68rem; font-weight:700; margin-top:5px; }
+        .lencana-label-popup { margin:0 auto 12px; display:flex; justify-content:center; }
+        @media (max-width:420px) {
+            .guru-ranking-card { padding:10px; gap:8px; }
+            .guru-ranking-stats b { font-size:.82rem; }
+            .lencana-tertinggi { gap:5px; }
         }
 
         .content { padding: 0 20px 100px 20px; }
@@ -426,6 +493,7 @@
         
         <div id="gNfcScoreBox">
             <div class="score-big" id="gNfcSkorDisplay">0</div>
+            <div id="gNfcLencanaDisplay" class="lencana-label-popup"></div>
             <div style="display:flex; gap:12px; margin-bottom: 10px;">
                 <button class="btn-aksi" style="background:var(--success)" onclick="tukarMarkahGlobalNfc(5)">+5 MERIT</button>
                 <button class="btn-aksi" style="background:var(--danger)" onclick="tukarMarkahGlobalNfc(-5)">-5 MERIT</button>
@@ -546,7 +614,7 @@
 
 <div class="top-bar">
     <h2>SK MELEKEK</h2>
-    <p>Sistem Pengurusan Pintar v25.0 • Pautan Guru & Audit Merit</p>
+    <p>Sistem Pengurusan Pintar v26.4 • Statistik Tahunan, Ranking Guru & Lencana Merit</p>
     <div id="guruNameBanner" style="display:none; margin:16px auto 0; max-width:520px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); border-radius:16px; padding:10px 14px; font-size:.82rem; font-weight:800; backdrop-filter:blur(4px);">
         👨‍🏫 <span id="guruNameText">Guru</span> <span style="opacity:.75;">• Pautan Peribadi</span>
     </div>
@@ -557,7 +625,7 @@
     <div class="carian-kelas-wrap">
         <label for="cariKelasUtama">1. PILIH KELAS DAHULU</label>
         <select id="cariKelasUtama" onchange="tukarKelasCarian(this.value)">
-            <option value="">-- Pilih Tahun & Kelas --</option>
+            <option value="">-- Pilih Tahun / Aliran & Kelas --</option>
             <option value="1|DELIMA">Tahun 1 DELIMA</option>
             <option value="1|ZAMRUD">Tahun 1 ZAMRUD</option>
             <option value="2|DELIMA">Tahun 2 DELIMA</option>
@@ -628,6 +696,78 @@
             <div class="card-btn card-full" style="background:#fff7ed; border:2px dashed #fdba74; color:#9a3412;" onclick="bukaPengurusanGuru()">
                 <span>👨‍🏫</span> <span>PENGURUSAN GURU & PAUTAN</span>
             </div>
+            <div class="card-btn card-full" style="background:#eff6ff; border:2px dashed #93c5fd; color:#1d4ed8; margin-top:10px;" onclick="bukaNaikKelas()">
+                <span>🎓</span> <span>PENGURUSAN NAIK KELAS 2027</span>
+            </div>
+            <div class="card-btn card-full" style="background:#ecfdf5; border:2px dashed #86efac; color:#047857; margin-top:10px;" onclick="bukaPengurusanKelas()">
+                <span>🏫</span> <span>PENGURUSAN KELAS & REKOD TANPA KELAS</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PENGURUSAN NAIK KELAS ==================== -->
+    <div id="naikKelasView" class="view-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="kembali()">⬅️</button>
+            <h3 style="margin:0; color:var(--primary);">PENGURUSAN NAIK KELAS 2027</h3>
+        </div>
+        <div style="background:#fff; padding:20px; border-radius:24px; border:1px solid #bfdbfe; margin-bottom:16px;">
+            <p style="font-size:.82rem; color:var(--gray-600); margin-top:0; line-height:1.6;">
+                Naikkan tahun persekolahan murid daripada rekod 2026 kepada 2027. Nama kelas arus perdana dikekalkan. Prasekolah dan PPKI tidak terlibat dalam operasi naik tahun.
+            </p>
+            <label style="font-weight:800; font-size:.82rem; color:var(--gray-600);">PILIH TAHUN MURID</label>
+            <select id="naikKelasTahun" style="margin-top:6px;">
+                <option value="ALL">Semua murid Tahun 1 hingga Tahun 5</option>
+                <option value="1">Tahun 1 → Tahun 2</option>
+                <option value="2">Tahun 2 → Tahun 3</option>
+                <option value="3">Tahun 3 → Tahun 4</option>
+                <option value="4">Tahun 4 → Tahun 5</option>
+                <option value="5">Tahun 5 → Tahun 6</option>
+            </select>
+            <label style="font-weight:800; font-size:.82rem; color:var(--gray-600); margin-top:10px; display:block;">PILIH KELAS</label>
+            <select id="naikKelasNama" style="margin-top:6px;">
+                <option value="ALL">Semua kelas arus perdana</option>
+                <option value="DELIMA">DELIMA sahaja</option>
+                <option value="ZAMRUD">ZAMRUD sahaja</option>
+            </select>
+            <div id="naikKelasInfo" style="background:#eff6ff; color:#1e40af; border-radius:12px; padding:12px; font-size:.76rem; font-weight:700; margin:12px 0;">
+                Tahun 1 akan dinaikkan ke Tahun 2, sehingga Tahun 5 ke Tahun 6.
+            </div>
+            <button class="btn-aksi" style="background:var(--primary); width:100%;" onclick="prosesNaikKelas2027(this)">🎓 NAIKKAN KELAS MURID</button>
+            <p style="font-size:.72rem; color:var(--danger); line-height:1.5; margin-bottom:0;">
+                Nota: Murid Tahun 6 tidak dinaikkan kerana tiada Tahun 7 dalam sistem sekolah rendah. Operasi ini direkodkan dalam log audit dan tidak mengubah markah merit atau rekod bacaan.
+            </p>
+        </div>
+        <div id="naikKelasStatus"></div>
+    </div>
+
+    <!-- ==================== PENGURUSAN KELAS & PEMBERSIHAN REKOD ==================== -->
+    <div id="pengurusanKelasView" class="view-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; gap:10px;">
+            <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="kembali()">⬅️</button>
+            <h3 style="margin:0; color:var(--success);">PENGURUSAN KELAS</h3>
+        </div>
+
+        <div style="background:#fff; padding:18px; border-radius:22px; border:1px solid #bbf7d0; margin-bottom:16px;">
+            <h4 style="margin:0 0 8px; color:#047857;">➕ TAMBAH KELAS BAHARU</h4>
+            <p style="font-size:.78rem; color:var(--gray-600); line-height:1.55; margin:0 0 12px;">
+                Masukkan nama kelas arus perdana baharu. Prasekolah, PPKI 1 dan PPKI 2 disediakan sebagai aliran khas berasingan dan tidak dimasukkan ke Tahun 1 hingga Tahun 6.
+            </p>
+            <input type="text" id="namaKelasBaharu" maxlength="35" placeholder="Contoh: NILAM / TOPAZ / MUTIARA" style="text-transform:uppercase;">
+            <button class="btn-aksi" style="background:var(--success); width:100%;" onclick="tambahKelasAdmin(this)">➕ TAMBAH KELAS</button>
+            <div id="statusTambahKelas" style="font-size:.75rem; margin-top:9px; color:var(--gray-600);"></div>
+            <div id="senaraiKelasAdmin" style="margin-top:12px;"></div>
+        </div>
+
+        <div style="background:#fff; padding:18px; border-radius:22px; border:1px solid #fecaca; margin-bottom:16px;">
+            <h4 style="margin:0 0 8px; color:#b91c1c;">🧹 PADAM REKOD MURID TANPA KELAS</h4>
+            <p style="font-size:.78rem; color:var(--gray-600); line-height:1.55; margin:0 0 12px;">
+                Sistem akan mengesan rekod dalam <b>pelajar</b> yang tiada nilai <b>namaKelas</b>. Semak senarai dahulu. Hanya rekod yang dipilih dan masih tiada kelas ketika pemadaman akan dipadam. Log merit dan rekod audit sejarah tidak dipadam.
+            </p>
+            <button class="btn-aksi" style="background:#1d4ed8; width:100%;" onclick="imbasMuridTiadaKelas(this)">🔎 IMBAS REKOD MURID TANPA KELAS</button>
+            <div id="senaraiMuridTiadaKelas" style="margin-top:12px;"></div>
+            <button id="btnPadamMuridTiadaKelas" class="btn-aksi" style="display:none; background:var(--danger); width:100%; margin-top:12px;" onclick="padamMuridTiadaKelasTerpilih(this)">🗑️ PADAM REKOD DIPILIH</button>
+            <div id="statusPadamMuridTiadaKelas" style="font-size:.76rem; line-height:1.5; margin-top:10px;"></div>
         </div>
     </div>
 
@@ -756,8 +896,9 @@
             <!-- RESET MERIT PUKAL (KHAS UNTUK PAPARAN ADMIN/PENTADBIR) -->
             <div id="adminResetPukalBox" style="display:none;">
                 <label style="font-weight:bold; font-size:0.85rem; display:block; margin-top:16px; color: var(--gray-600);">4. Tetapan Semula (Reset Merit Pukal)</label>
-                <div style="margin-top:6px;">
-                    <button class="btn-aksi" style="background:var(--dark); width:100%; border:1px solid #cbd5e1;" onclick="resetPukalBerpassword(this)">🔄 RESET MERIT PUKAL (ADMIN)</button>
+                <div style="display:grid; grid-template-columns:1fr; gap:9px; margin-top:6px;">
+                    <button class="btn-aksi" style="background:var(--dark); width:100%; border:1px solid #cbd5e1;" onclick="resetPukalBerpassword(this)">🔄 RESET MERIT KELAS DIPILIH (ADMIN)</button>
+                    <button class="btn-aksi" style="background:#991b1b; width:100%; border:1px solid #fecaca;" onclick="resetSemuaKelasBerpassword(this)">⚠️ RESET MERIT SEMUA KELAS (ADMIN)</button>
                 </div>
             </div>
         </div>
@@ -806,12 +947,16 @@
     </div>
 
     <div id="statistikMeritView" class="view-section">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; gap:8px;">
             <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="kembali()">⬅️</button>
-            <h3 style="margin:0; color:var(--primary);">STATISTIK MERIT</h3>
+            <h3 id="tajukStatistikMerit" style="margin:0; color:var(--primary); text-align:right;">STATISTIK MERIT</h3>
         </div>
+        <div id="statistikMeritTahunNota" class="stats-year-note"></div>
         <input type="text" id="cariStatMerit" class="input-carian" placeholder="🔍 Cari nama murid..." oninput="renderStatistikMerit()">
         <div id="statistikMeritRingkas" style="margin:12px 0;"></div>
+        <div class="section-title" style="margin-top:18px;">🏅 RANKING GURU PALING AKTIF MENGISI MERIT</div>
+        <div id="rankingGuruMeritContainer"></div>
+        <div class="section-title" style="margin-top:18px;">📊 STATISTIK MERIT MURID TAHUN SEMASA</div>
         <div id="statistikMeritContainer"></div>
     </div>
 
@@ -840,7 +985,7 @@
             <label style="font-weight:700; font-size:0.85rem; color:var(--gray-600);">PILIH KELAS SASARAN (Jika Berkaitan)</label>
             <div style="display:flex; gap:10px; margin-top:6px; margin-bottom:15px;">
                 <select id="printFilterTahun">
-                    <option value="ALL">Semua Aliran (1-6)</option>
+                    <option value="ALL">Semua Aliran (termasuk Prasekolah & PPKI)</option>
                     <option value="1">Tahun 1</option><option value="2">Tahun 2</option>
                     <option value="3">Tahun 3</option><option value="4">Tahun 4</option>
                     <option value="5">Tahun 5</option><option value="6">Tahun 6</option>
@@ -868,7 +1013,8 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:12px;">
-                <button class="btn-aksi" style="background:var(--primary);" onclick="janaLaporan('merit')">📊 JANA & CETAK MARKAH MERIT SEMASA</button>
+                <button class="btn-aksi" style="background:var(--primary);" onclick="janaLaporan('merit')">📊 JANA & CETAK REKOD MERIT BULANAN</button>
+                <button class="btn-aksi" style="background:#1e293b;" onclick="janaLaporan('meritSemasa')">🏆 JANA & CETAK MARKAH MERIT TERKINI</button>
                 <button class="btn-aksi" style="background:var(--teal);" onclick="janaLaporan('bacaan')">📖 JANA & CETAK REKOD BACAAN (IQRA/QURAN)</button>
                 <button class="btn-aksi" style="background:var(--success);" onclick="janaLaporan('kehadiran')">📅 JANA & CETAK KEHADIRAN BULANAN</button>
                 <button class="btn-aksi" style="background:var(--rmt);" onclick="janaLaporan('rmt')">🍲 JANA & CETAK REKOD RMT BULANAN</button>
@@ -954,6 +1100,40 @@
     const db = firebase.database();
 
     let databaseMurid = [];
+    let konfigurasiKelasFirebase = {};
+    let senaraiKelasSekolah = ['DELIMA', 'ZAMRUD'];
+
+    // Aliran khas ialah kumpulan tersendiri, bukan subkelas Tahun 1-6.
+    // Nilai disimpan pada medan tahun dan namaKelas supaya penapis kelas
+    // sedia ada (merit, bacaan, kehadiran, kerja rumah dan laporan) kekal serasi.
+    const SENARAI_ALIRAN_KHAS = [
+        { value: 'PRASEKOLAH', label: 'PRASEKOLAH' },
+        { value: 'PPKI 1', label: 'PPKI 1' },
+        { value: 'PPKI 2', label: 'PPKI 2' }
+    ];
+
+    function ialahAliranKhas(tahun) {
+        const nilai = String(tahun == null ? '' : tahun).trim().toUpperCase();
+        return SENARAI_ALIRAN_KHAS.some(x => x.value === nilai);
+    }
+
+    function labelTahapMurid(tahun) {
+        const nilai = String(tahun == null ? '' : tahun).trim().toUpperCase();
+        if (ialahAliranKhas(nilai)) return nilai;
+        return nilai ? `Tahun ${nilai}` : 'Tahap tidak ditetapkan';
+    }
+
+    function formatLokasiMurid(tahun, kelas) {
+        const t = String(tahun == null ? '' : tahun).trim().toUpperCase();
+        const k = String(kelas == null ? '' : kelas).trim().toUpperCase();
+        if (ialahAliranKhas(t) && (!k || k === t)) return t;
+        if (!t && !k) return 'Kelas tidak ditetapkan';
+        return `${labelTahapMurid(t)}${k ? ' ' + k : ''}`.trim();
+    }
+
+    function formatKedudukanMurid(m) {
+        return formatLokasiMurid(m && m.tahun, m && m.namaKelas);
+    }
     let databaseSalahLaku = [];
     let databaseKerjaRumah = {};
     let curTahun, curKelas, globalScanUid;
@@ -994,12 +1174,87 @@
     ];
 
     const TEMPOH_RESET_KR = 7 * 24 * 60 * 60 * 1000;
+    const HAD_MERIT_HARIAN_GURU = 30;
+
+    // Tahap lencana merit murid. Paparan menggunakan logo SVG terbina dalam
+    // supaya setiap lencana jelas, konsisten dan tidak bergantung pada imej luar.
+    const SENARAI_LENCANA_MERIT = [
+        { id:'bronze', nama:'BRONZE', minimum:350, warna:'#9a4f20', cerah:'#f5c18b', huruf:'B' },
+        { id:'silver', nama:'SILVER', minimum:450, warna:'#64748b', cerah:'#e2e8f0', huruf:'S' },
+        { id:'gold', nama:'GOLD', minimum:550, warna:'#a16207', cerah:'#fde68a', huruf:'G' },
+        { id:'diamond', nama:'DIAMOND', minimum:700, warna:'#0369a1', cerah:'#a5f3fc', huruf:'D' },
+        { id:'platinum', nama:'PLATINUM', minimum:900, warna:'#475569', cerah:'#e2e8f0', huruf:'P' },
+        { id:'elite', nama:'ELITE', minimum:1300, warna:'#6d28d9', cerah:'#ddd6fe', huruf:'E' },
+        { id:'legend', nama:'LEGEND', minimum:1600, warna:'#be185d', cerah:'#fbcfe8', huruf:'L' },
+        { id:'supreme', nama:'SUPREME', minimum:2000, warna:'#92400e', cerah:'#fde68a', huruf:'S+' },
+        { id:'mythic', nama:'MYTHIC', minimum:5000, warna:'#581c87', cerah:'#f0abfc', huruf:'M' }
+    ];
+
+    function dapatkanTahunSemasa() {
+        return Number(getTarikhHariIni().slice(0, 4));
+    }
+
+    function dapatkanTahapLencana(markah) {
+        const nilai = Number(markah || 0);
+        let dicapai = null;
+        SENARAI_LENCANA_MERIT.forEach(tahap => { if (nilai >= tahap.minimum) dicapai = tahap; });
+        return dicapai;
+    }
+
+    function svgLencanaMerit(tahap, saiz = 42) {
+        if (!tahap) return '';
+        const warna = tahap.warna;
+        const cerah = tahap.cerah;
+        const huruf = tahap.huruf;
+        return `<svg role="img" aria-label="Lencana ${tahap.nama}" width="${saiz}" height="${Math.round(saiz * 1.12)}" viewBox="0 0 72 82" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 47 L17 77 L36 66 L55 77 L52 47 Z" fill="${warna}" stroke="${warna}" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M25 49 L25 68 L36 62 L47 68 L47 49 Z" fill="${cerah}" opacity=".9"/>
+            <circle cx="36" cy="32" r="27" fill="${warna}" stroke="#ffffff" stroke-width="2.5"/>
+            <circle cx="36" cy="32" r="22" fill="${cerah}" stroke="${warna}" stroke-width="2"/>
+            <path d="M36 14 L40.8 24.2 L52 25.6 L43.8 33.3 L45.8 44.2 L36 38.8 L26.2 44.2 L28.2 33.3 L20 25.6 L31.2 24.2 Z" fill="${warna}" opacity=".94"/>
+            <circle cx="36" cy="31.5" r="9.5" fill="${cerah}" stroke="${warna}" stroke-width="1.2"/>
+            <text x="36" y="35.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="${huruf.length > 1 ? 9 : 12}" font-weight="900" fill="${warna}">${huruf}</text>
+        </svg>`;
+    }
+
+    function htmlLencanaTertinggi(markah, saiz = 38) {
+        const tahap = dapatkanTahapLencana(markah);
+        if (!tahap) return '';
+        return `<span class="lencana-tertinggi">${svgLencanaMerit(tahap, saiz)}<span><b>${tahap.nama}</b><small>${tahap.minimum.toLocaleString('en-MY')} merit dicapai</small></span></span>`;
+    }
+
+    function htmlKoleksiLencana(markah, saiz = 30) {
+        const nilai = Number(markah || 0);
+        const dicapai = SENARAI_LENCANA_MERIT.filter(tahap => nilai >= tahap.minimum);
+        if (!dicapai.length) return '<div class="lencana-belum">Belum mencapai tahap lencana pertama (350 merit).</div>';
+        return `<div class="lencana-koleksi">${dicapai.map(tahap => `<div class="lencana-koleksi-item">${svgLencanaMerit(tahap, saiz)}<span>${tahap.nama}</span></div>`).join('')}</div>`;
+    }
+
+    function dapatkanTahunLogMerit(rekod) {
+        const tarikh = String(rekod && rekod.tarikh || '');
+        const padanan = tarikh.match(/^(\d{4})-\d{2}-\d{2}$/);
+        if (padanan) return Number(padanan[1]);
+        const timestamp = Number(rekod && rekod.timestamp);
+        if (Number.isFinite(timestamp) && timestamp > 0) {
+            const parts = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Kuala_Lumpur', year:'numeric' }).formatToParts(new Date(timestamp));
+            const tahun = parts.find(x => x.type === 'year');
+            if (tahun) return Number(tahun.value);
+        }
+        return null;
+    }
+
+    function ialahLogResetMerit(rekod) {
+        const kaedah = String(rekod && rekod.kaedah || '').toUpperCase();
+        return kaedah.startsWith('RESET_ADMIN_') || Boolean(rekod && rekod.skopReset);
+    }
 
     function getTarikhHariIni() {
-        const d = new Date();
-        const localTime = d.getTime() + (d.getTimezoneOffset() * 60000);
-        const myTime = new Date(localTime + (8 * 3600000)); 
-        return myTime.toISOString().split('T')[0];
+        // Gunakan zon masa Malaysia supaya tarikh merit bertukar tepat pada tengah malam MYT.
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date());
+        const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+        return `${p.year}-${p.month}-${p.day}`;
     }
 
     function cetusGegar(elemen) {
@@ -1070,19 +1325,92 @@
 
     async function tukarMarkah(uid, pts, kaedah = 'MANUAL') {
         const m = databaseMurid.find(x => x.uid === uid);
-        if(!m) return false;
-        const actor = currentGuru || { token:'ADMIN', nama:'PENTADBIR SISTEM', id:'ADMIN' };
-        const sebelum = Number(m.markah || 0);
-        await db.ref('pelajar/' + uid + '/markah').transaction(c => Number(c || 0) + Number(pts));
-        const selepas = sebelum + Number(pts);
-        await db.ref('logMerit').push({
-            uid: uid, nama: m.nama, tahun: m.tahun, kelas: m.namaKelas,
-            guruToken: actor.token || 'ADMIN', guruId: actor.id || 'ADMIN', guruNama: actor.nama || 'PENTADBIR SISTEM',
-            perubahan: Number(pts), sebelum: sebelum, selepas: selepas,
-            kaedah: kaedah, tarikh: getTarikhHariIni(), timestamp: firebase.database.ServerValue.TIMESTAMP
-        });
-        await kemaskiniRanking(m.tahun, m.namaKelas);
-        return true;
+        if (!m) return { ok: false, reason: 'MURID_TIDAK_DITEMUI' };
+
+        const perubahan = Number(pts);
+        if (!Number.isFinite(perubahan) || !Number.isInteger(perubahan) || perubahan === 0) {
+            alert('Nilai merit tidak sah.');
+            return { ok: false, reason: 'NILAI_TIDAK_SAH' };
+        }
+
+        const actor = currentGuru || { token: 'ADMIN', nama: 'PENTADBIR SISTEM', id: 'ADMIN' };
+        const tarikh = getTarikhHariIni();
+        let rujukanHadHarian = null;
+        let hadTelahDikemasKini = false;
+
+        // Had 30 merit dikenakan pada setiap pasangan murid-guru bagi tarikh Malaysia.
+        // Guru lain mempunyai kaunter berasingan dan tidak terjejas.
+        if (currentGuru && perubahan > 0) {
+            rujukanHadHarian = db.ref(`hadMeritHarian/${tarikh}/${uid}/${currentGuru.token}`);
+            try {
+                // Jika had ini baru diaktifkan di tengah hari, ambil kira transaksi
+                // guru yang sama pada tarikh hari ini daripada log lama.
+                const kaunterSediaAda = await rujukanHadHarian.once('value');
+                let meritTerdahulu = 0;
+                if (!kaunterSediaAda.exists()) {
+                    const logHariIniSnap = await db.ref('logMerit').orderByChild('uid').equalTo(uid).once('value');
+                    meritTerdahulu = Object.values(logHariIniSnap.val() || {}).reduce((jumlah, rekod) => {
+                        const milikGuruIni = rekod.uid === uid && rekod.guruToken === currentGuru.token && rekod.tarikh === tarikh;
+                        const nilai = Number(rekod.perubahan || 0);
+                        return jumlah + (milikGuruIni && nilai > 0 ? nilai : 0);
+                    }, 0);
+                }
+
+                const transaksiHad = await rujukanHadHarian.transaction(semasa => {
+                    const jumlahSemasa = semasa === null || semasa === undefined
+                        ? meritTerdahulu
+                        : Math.max(0, Number(semasa || 0));
+                    if (jumlahSemasa + perubahan > HAD_MERIT_HARIAN_GURU) return;
+                    return jumlahSemasa + perubahan;
+                });
+
+                if (!transaksiHad.committed) {
+                    const jumlahDiberi = Number(transaksiHad.snapshot && transaksiHad.snapshot.val() || meritTerdahulu);
+                    alert(`Merit hari ini telah mencapai maksimum untuk murid ini.\n\nMurid: ${m.nama}\nGuru: ${actor.nama}\nHad sehari: ${HAD_MERIT_HARIAN_GURU} merit seorang guru.\nTelah diberikan oleh anda hari ini: ${jumlahDiberi} merit.\n\nMurid ini masih boleh menerima merit daripada guru lain yang belum mencapai had masing-masing.`);
+                    return { ok: false, reason: 'HAD_HARIAN', jumlahDiberi };
+                }
+                hadTelahDikemasKini = true;
+            } catch (hadError) {
+                console.error('Ralat semakan had merit harian:', hadError);
+                alert('Had merit harian tidak dapat disahkan. Merit tidak ditambah. Sila semak sambungan atau kebenaran Firebase.');
+                return { ok: false, reason: 'RALAT_SEMAKAN_HAD' };
+            }
+        }
+
+        const rujukanMarkah = db.ref('pelajar/' + uid + '/markah');
+        let transaksiMarkah;
+        try {
+            transaksiMarkah = await rujukanMarkah.transaction(semasa => Number(semasa || 0) + perubahan);
+            if (!transaksiMarkah.committed) throw new Error('Transaksi markah tidak berjaya.');
+
+            const selepas = Number(transaksiMarkah.snapshot.val() || 0);
+            const sebelum = selepas - perubahan;
+            const logRef = db.ref('logMerit').push();
+            await logRef.set({
+                uid: uid, nama: m.nama, tahun: m.tahun, kelas: m.namaKelas,
+                guruToken: actor.token || 'ADMIN', guruId: actor.id || 'ADMIN', guruNama: actor.nama || 'PENTADBIR SISTEM',
+                perubahan: perubahan, sebelum: sebelum, selepas: selepas,
+                kaedah: kaedah, tarikh: tarikh, timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            // Log dan markah telah berjaya disimpan; ranking dikemaskini selepas itu.
+            try { await kemaskiniRanking(m.tahun, m.namaKelas); }
+            catch (rankingError) { console.warn('Markah tersimpan tetapi ranking gagal dikemaskini:', rankingError); }
+            return { ok: true, sebelum, selepas };
+        } catch (error) {
+            console.error('Ralat kemaskini merit:', error);
+            // Pulihkan markah dan kaunter jika simpanan log gagal selepas transaksi markah.
+            if (transaksiMarkah && transaksiMarkah.committed) {
+                try { await rujukanMarkah.transaction(semasa => Number(semasa || 0) - perubahan); } catch (rollbackError) { console.error(rollbackError); }
+            }
+            if (hadTelahDikemasKini && rujukanHadHarian) {
+                try {
+                    await rujukanHadHarian.transaction(semasa => Math.max(0, Number(semasa || 0) - perubahan));
+                } catch (rollbackHadError) { console.error(rollbackHadError); }
+            }
+            alert('Merit tidak berjaya disimpan. Sila semak sambungan internet dan cuba sekali lagi.');
+            return { ok: false, reason: 'RALAT_SIMPANAN' };
+        }
     }
 
     function janaTokenUnik() {
@@ -1195,86 +1523,124 @@
         </div>`).join('');
     }
 
-    function bukaStatistikMerit() {
+    async function bukaStatistikMerit() {
         document.querySelectorAll('.view-section').forEach(v=>v.style.display='none');
         document.getElementById('menuFolder').style.display='none';
         document.getElementById('statistikMeritView').style.display='block';
-        renderStatistikMerit();
+        const c = document.getElementById('statistikMeritContainer');
+        const ranking = document.getElementById('rankingGuruMeritContainer');
+        if (c) c.innerHTML = '<div class="murid-item">Sedang memuatkan rekod statistik tahun semasa...</div>';
+        if (ranking) ranking.innerHTML = '';
+        try {
+            const snap = await db.ref('logMerit').once('value');
+            const data = snap.val() || {};
+            databaseLogMerit = Object.entries(data).map(([id, rekod]) => ({ id, ...(rekod || {}) }));
+            renderStatistikMerit();
+        } catch (error) {
+            console.error('Gagal memuat statistik merit:', error);
+            if (c) c.innerHTML = `<div class="murid-item" style="color:var(--danger)">Statistik tidak dapat dimuatkan. ${escapeHtml(mesejRalatFirebase(error))}</div>`;
+            if (ranking) ranking.innerHTML = '';
+        }
     }
 
-    async function renderStatistikMerit() {
-        const q = (document.getElementById('cariStatMerit')?.value || '').toUpperCase().trim();
+    function renderRankingGuruMerit(logsTahunSemasa) {
+        const container = document.getElementById('rankingGuruMeritContainer');
+        if (!container) return;
+        const ranking = {};
+        logsTahunSemasa.forEach(rekod => {
+            const perubahan = Number(rekod.perubahan || 0);
+            const token = String(rekod.guruToken || '').trim();
+            const namaRekod = String(rekod.guruNama || '').trim();
+            // Ranking mengukur kekerapan guru memberi merit positif sahaja.
+            // Rekod pentadbir dan transaksi reset tidak dikira sebagai guru aktif.
+            if (perubahan <= 0 || !token || token.toUpperCase() === 'ADMIN' || namaRekod.toUpperCase().includes('PENTADBIR SISTEM')) return;
+            const guru = guruList[token] || {};
+            if (!ranking[token]) ranking[token] = { nama:namaRekod || guru.nama || guru.id || 'Guru', bilangan:0, jumlahMerit:0, murid:new Set() };
+            ranking[token].bilangan += 1;
+            ranking[token].jumlahMerit += perubahan;
+            if (rekod.uid) ranking[token].murid.add(String(rekod.uid));
+        });
+        const senarai = Object.values(ranking).sort((a,b) =>
+            b.bilangan - a.bilangan || b.jumlahMerit - a.jumlahMerit || a.nama.localeCompare(b.nama, 'ms')
+        );
+        if (!senarai.length) {
+            container.innerHTML = '<div class="murid-item" style="color:var(--gray-600);font-size:.8rem;">Belum ada rekod guru memberikan merit positif pada tahun semasa.</div>';
+            return;
+        }
+        container.innerHTML = senarai.slice(0, 10).map((guru, index) => {
+            const rankClass = index < 3 ? ` top${index + 1}` : '';
+            return `<div class="guru-ranking-card">
+                <div class="ranking-number${rankClass}">${index + 1}</div>
+                <div class="guru-ranking-info"><b>👨‍🏫 ${escapeHtml(guru.nama)}</b><small>${guru.murid.size} orang murid menerima merit</small></div>
+                <div class="guru-ranking-stats"><b>${guru.bilangan} kali</b><small>+${guru.jumlahMerit.toLocaleString('en-MY')} merit</small></div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderStatistikMerit() {
+        const q = String(document.getElementById('cariStatMerit')?.value || '').toUpperCase().trim();
         const c = document.getElementById('statistikMeritContainer');
         const r = document.getElementById('statistikMeritRingkas');
-        if(!c || !r) return;
-        c.innerHTML = '<div class="murid-item">Memuat statistik...</div>';
-        const snap = await db.ref('logMerit').once('value');
-        const data = snap.val() || {};
-        const logs = Object.values(data);
-        const filtered = databaseMurid.filter(m=>!q || m.nama.includes(q));
-        let jumlah = logs.length;
-        const guruCounter = {};
-        logs.forEach(x=>{ const k=x.guruToken||'ADMIN'; guruCounter[k]=(guruCounter[k]||0)+1; });
-        const guruTeratas = Object.entries(guruCounter).sort((a,b)=>b[1]-a[1])[0];
-        r.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-            <div class="murid-item" style="text-align:center"><b style="font-size:1.5rem">${jumlah}</b><br><small>Jumlah Transaksi</small></div>
-            <div class="murid-item" style="text-align:center"><b style="font-size:1.5rem">${Object.keys(guruCounter).length}</b><br><small>Guru Mengisi</small></div>
-            <div class="murid-item" style="text-align:center"><b style="font-size:1.5rem">${guruTeratas?guruTeratas[1]:0}</b><br><small>Transaksi Tertinggi</small></div>
-        </div>`;
-        const html = filtered.map(m=>{
-            const my = logs.filter(x=>x.uid===m.uid);
-            const statsGuru = {}; 
-            let totalT = 0, totalN = 0, totalPositif = 0, totalNegatif = 0;
+        if (!c || !r) return;
+        const tahunSemasa = dapatkanTahunSemasa();
+        const tajuk = document.getElementById('tajukStatistikMerit');
+        const nota = document.getElementById('statistikMeritTahunNota');
+        if (tajuk) tajuk.textContent = `STATISTIK MERIT ${tahunSemasa}`;
+        if (nota) nota.innerHTML = `📅 Paparan ini hanya mengira rekod bertarikh <b>1 Januari hingga 31 Disember ${tahunSemasa}</b>. Statistik bertukar tahun secara automatik pada 1 Januari. Arkib tahun terdahulu kekal tersimpan dan tidak dipadam.`;
 
-            my.forEach(x => { 
-                const k = x.guruNama || 'PENTADBIR SISTEM'; 
-                if(!statsGuru[k]) statsGuru[k] = { transaksi: 0, tambah: 0, tolak: 0, bersih: 0 };
-                
+        // Reset markah ialah operasi pentadbiran, bukan aktiviti pemberian merit.
+        // Ia tidak dimasukkan dalam statistik aktiviti tahunan, tetapi log audit kekal.
+        const logs = (databaseLogMerit || []).filter(rekod =>
+            dapatkanTahunLogMerit(rekod) === tahunSemasa && !ialahLogResetMerit(rekod)
+        );
+        const jumlahTambah = logs.reduce((jumlah, x) => jumlah + Math.max(0, Number(x.perubahan || 0)), 0);
+        const jumlahTolak = logs.reduce((jumlah, x) => jumlah + Math.abs(Math.min(0, Number(x.perubahan || 0))), 0);
+        const guruAktif = new Set(logs.filter(x => Number(x.perubahan || 0) > 0 && x.guruToken && String(x.guruToken).toUpperCase() !== 'ADMIN').map(x => x.guruToken)).size;
+        r.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;">
+            <div class="murid-item" style="text-align:center;margin:0;"><b style="font-size:1.35rem">${logs.length}</b><br><small>Transaksi Tahun ${tahunSemasa}</small></div>
+            <div class="murid-item" style="text-align:center;margin:0;"><b style="font-size:1.35rem">${guruAktif}</b><br><small>Guru Aktif</small></div>
+            <div class="murid-item" style="text-align:center;margin:0;"><b style="font-size:1.35rem;color:var(--success)">+${jumlahTambah.toLocaleString('en-MY')}</b><br><small>Merit Ditambah</small></div>
+            <div class="murid-item" style="text-align:center;margin:0;"><b style="font-size:1.35rem;color:var(--danger)">-${jumlahTolak.toLocaleString('en-MY')}</b><br><small>Merit Ditolak</small></div>
+        </div>`;
+        renderRankingGuruMerit(logs);
+
+        const filtered = databaseMurid.filter(m => !q || String(m.nama || '').toUpperCase().includes(q));
+        const html = filtered.map(m => {
+            const my = logs.filter(x => String(x.uid || '') === String(m.uid || ''));
+            const statsGuru = {};
+            let totalBersih = 0, totalPositif = 0, totalNegatif = 0;
+            my.forEach(x => {
+                const k = x.guruNama || 'PENTADBIR SISTEM';
+                if (!statsGuru[k]) statsGuru[k] = { transaksi:0, tambah:0, tolak:0, bersih:0 };
                 const val = Number(x.perubahan || 0);
                 statsGuru[k].transaksi++;
                 statsGuru[k].bersih += val;
-
-                if (val > 0) {
-                    statsGuru[k].tambah += val;
-                    totalPositif += val;
-                } else if (val < 0) {
-                    statsGuru[k].tolak += Math.abs(val);
-                    totalNegatif += Math.abs(val);
-                }
-
-                totalT += val; 
-                totalN++; 
+                if (val > 0) { statsGuru[k].tambah += val; totalPositif += val; }
+                else if (val < 0) { statsGuru[k].tolak += Math.abs(val); totalNegatif += Math.abs(val); }
+                totalBersih += val;
             });
-
-            const rows = Object.entries(statsGuru).sort((a,b)=>b[1].transaksi - a[1].transaksi).map(([name, s])=>`
-                <div style="padding:8px 0; border-bottom:1px solid #f1f5f9;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span>👨‍🏫 <b>${escapeHtml(name)}</b></span>
-                        <small style="color:var(--gray-600);">${s.transaksi} kali kemaskini</small>
+            const rows = Object.entries(statsGuru).sort((a,b) => b[1].transaksi - a[1].transaksi || b[1].tambah - a[1].tambah).map(([name, stats]) => `
+                <div style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>👨‍🏫 <b>${escapeHtml(name)}</b></span><small style="color:var(--gray-600);">${stats.transaksi} rekod</small></div>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:.76rem;">
+                        <span style="color:var(--success);font-weight:700;">+${stats.tambah} Ditambah</span>
+                        <span style="color:var(--danger);font-weight:700;">-${stats.tolak} Ditolak</span>
+                        <span style="color:var(--gray-800);font-weight:700;">Bersih: ${stats.bersih >= 0 ? '+' : ''}${stats.bersih}</span>
                     </div>
-                    <div style="display:flex; gap:12px; margin-top:4px; font-size:0.78rem;">
-                        <span style="color:var(--success); font-weight:700;">+${s.tambah} Ditambah</span>
-                        <span style="color:var(--danger); font-weight:700;">-${s.tolak} Ditolak</span>
-                        <span style="color:var(--gray-800); font-weight:700;">(Bersih: ${s.bersih >= 0 ? '+' : ''}${s.bersih})</span>
-                    </div>
-                </div>
-            `).join('');
-
+                </div>`).join('');
+            const markah = Number(m.markah || 0);
+            const lencana = htmlLencanaTertinggi(markah, 40);
             return `<div class="murid-item">
-                <div style="display:flex; justify-content:space-between; gap:10px; align-items:center">
-                    <div>
-                        <b>${escapeHtml(m.nama)}</b><br>
-                        <small style="color:var(--gray-600)">Tahun ${m.tahun} ${escapeHtml(m.namaKelas)}</small>
-                    </div>
-                    <span class="badge-skor">${m.markah||0}</span>
+                <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+                    <div style="min-width:0;"><b>${escapeHtml(m.nama)}</b><br><small style="color:var(--gray-600)">${escapeHtml(formatKedudukanMurid(m))}</small>${lencana || '<div class="lencana-belum">Belum mencapai lencana</div>'}</div>
+                    <span class="badge-skor">${markah}</span>
                 </div>
-                <div style="margin-top:10px; font-size:.8rem; background:#f8fafc; padding:10px; border-radius:12px; border:1px solid #e2e8f0;">
-                    <b>${totalN}</b> Transaksi Keseluruhan • 
-                    <span style="color:var(--success); font-weight:700;">+${totalPositif} Ditambah</span> • 
-                    <span style="color:var(--danger); font-weight:700;">-${totalNegatif} Ditolak</span><br>
-                    <small style="color:var(--gray-600)">Perubahan Bersih: <b>${totalT>=0?'+':''}${totalT}</b></small>
+                <div style="margin-top:10px;font-size:.8rem;background:#f8fafc;padding:10px;border-radius:12px;border:1px solid #e2e8f0;">
+                    <b>${my.length}</b> Transaksi Tahun ${tahunSemasa} • <span style="color:var(--success);font-weight:700;">+${totalPositif} Ditambah</span> • <span style="color:var(--danger);font-weight:700;">-${totalNegatif} Ditolak</span><br>
+                    <small style="color:var(--gray-600)">Perubahan bersih tahun ini: <b>${totalBersih >= 0 ? '+' : ''}${totalBersih}</b></small>
                 </div>
-                <div style="margin-top:8px">${rows || '<small style="color:var(--gray-600)">Belum ada rekod transaksi guru.</small>'}</div>
+                ${htmlKoleksiLencana(markah, 30)}
+                <div style="margin-top:8px">${rows || '<small style="color:var(--gray-600)">Belum ada transaksi merit pada tahun semasa.</small>'}</div>
             </div>`;
         }).join('');
         c.innerHTML = html || '<div class="murid-item">Tiada murid ditemui.</div>';
@@ -1352,14 +1718,14 @@
             return;
         }
 
-        const markahLama = Number(m.markah || 0);
-        const berjaya = await tukarMarkah(uid, pts, 'MERIT_CEPAT');
-        if (berjaya === false) {
-            hasil.innerHTML = `<div style="font-size:2.3rem">❌</div><b>GAGAL KEMASKINI MERIT</b><div style="margin-top:6px">${escapeHtml(m.nama)}</div>`;
+        const keputusan = await tukarMarkah(uid, pts, 'MERIT_CEPAT');
+        if (!keputusan || !keputusan.ok) {
+            const mesej = keputusan?.reason === 'HAD_HARIAN' ? 'Had 30 merit harian guru telah dicapai.' : 'Gagal mengemaskini merit.';
+            hasil.innerHTML = `<div style="font-size:2.3rem">⚠️</div><b>${escapeHtml(mesej)}</b><div style="margin-top:6px">${escapeHtml(m.nama)}</div>`;
             return;
         }
 
-        hasil.innerHTML = `<div style="font-size:2.4rem">✅</div><b style="font-size:1.15rem">${escapeHtml(m.nama)}</b><div style="margin-top:6px;color:var(--gray-600)">Tahun ${m.tahun} ${escapeHtml(m.namaKelas)}</div><div style="font-size:2rem;font-weight:800;color:${pts>0?'var(--success)':'var(--danger)'};margin:10px 0">${pts>0?'+':''}${pts}</div><div style="font-size:.8rem">Markah baharu: <b>${markahLama + pts}</b></div><div style="font-size:.7rem;color:#64748b;margin-top:5px">Diimbas melalui ${kaedah}</div>`;
+        hasil.innerHTML = `<div style="font-size:2.4rem">✅</div><b style="font-size:1.15rem">${escapeHtml(m.nama)}</b><div style="margin-top:6px;color:var(--gray-600)">${escapeHtml(formatKedudukanMurid(m))}</div><div style="font-size:2rem;font-weight:800;color:${pts>0?'var(--success)':'var(--danger)'};margin:10px 0">${pts>0?'+':''}${pts}</div><div style="font-size:.8rem">Markah baharu: <b>${keputusan.selepas}</b></div>${htmlLencanaTertinggi(keputusan.selepas, 48)}<div style="font-size:.7rem;color:#64748b;margin-top:5px">Diimbas melalui ${kaedah}</div>`;
     }
 
     async function mulaImbasQrMeritCepat() {
@@ -1548,8 +1914,9 @@
         if(m) {
             document.getElementById('gNfcIcon').innerText = "✅";
             document.getElementById('gNfcNama').innerText = m.nama;
-            document.getElementById('gNfcKelas').innerText = `Tahun ${m.tahun} ${m.namaKelas}`;
+            document.getElementById('gNfcKelas').innerText = formatKedudukanMurid(m);
             document.getElementById('gNfcSkorDisplay').innerText = m.markah || 0;
+            document.getElementById('gNfcLencanaDisplay').innerHTML = htmlLencanaTertinggi(m.markah, 54) || '<div class="lencana-belum">Belum mencapai lencana pertama (350 merit).</div>';
             document.getElementById('gNfcScoreBox').style.display = 'block';
             document.getElementById('gNfcBorangDaftar').style.display = 'none';
 
@@ -1636,13 +2003,14 @@
         return true;
     }
 
-    function tukarMarkahGlobalNfc(pts) {
-        if(globalScanUid) {
-            tukarMarkah(globalScanUid, pts, 'NFC');
-            cetusGegar(document.getElementById('modalNfc'));
-            let skorSemasa = parseInt(document.getElementById('gNfcSkorDisplay').innerText);
-            document.getElementById('gNfcSkorDisplay').innerText = skorSemasa + pts;
-        }
+    async function tukarMarkahGlobalNfc(pts) {
+        if (!globalScanUid) return;
+        const keputusan = await tukarMarkah(globalScanUid, pts, 'NFC');
+        if (!keputusan || !keputusan.ok) return;
+        cetusGegar(document.getElementById('modalNfc'));
+        document.getElementById('gNfcSkorDisplay').innerText = keputusan.selepas;
+        const paparanLencana = document.getElementById('gNfcLencanaDisplay');
+        if (paparanLencana) paparanLencana.innerHTML = htmlLencanaTertinggi(keputusan.selepas, 54) || '<div class="lencana-belum">Belum mencapai lencana pertama (350 merit).</div>';
     }
 
     async function simpanDataEkspres() {
@@ -1652,11 +2020,15 @@
         const kls = document.getElementById('gRegKelas').value;
         if(!nama) return alert("Sila masukkan nama penuh pelajar!");
 
-        await db.ref('pelajar/' + uid).update({ 
+        const muridWujud = databaseMurid.some(m => m.uid === uid);
+        const dataDaftarEkspres = {
             nama: nama, tahun: thn, namaKelas: kls, rmt: false,
             guruBacaan: { jenisBacaan: "IQRA", jilidIqra: "1", mukaSurat: 1, guruToken: (currentGuru && currentGuru.token) || 'ADMIN', guruId: (currentGuru && currentGuru.id) || 'ADMIN', guruNama: getActorName(), updatedAt: firebase.database.ServerValue.TIMESTAMP }
-        });
-        await db.ref('pelajar/' + uid + '/markah').set(0);
+        };
+        if (!muridWujud) { dataDaftarEkspres.tahunAkademik = Number(getTarikhHariIni().slice(0, 4)); dataDaftarEkspres.tarikhDaftar = getTarikhHariIni(); }
+        await db.ref('pelajar/' + uid).update(dataDaftarEkspres);
+        const markahSediaAda = await db.ref('pelajar/' + uid + '/markah').once('value');
+        if (!markahSediaAda.exists()) await db.ref('pelajar/' + uid + '/markah').set(0);
         await kemaskiniRanking(thn, kls);
         alert("Pendaftaran berjaya disimpan!");
         tutupPopupNfcGlobal();
@@ -1687,50 +2059,593 @@
         }
     }
 
-    // --- FUNGSI RESET MERIT PUKAL BERPASSWORD (KHAS PADA PAPARAN ADMIN) ---
+    // --- RESET MERIT: KELAS DIPILIH ATAU SEMUA KELAS ---
     async function resetPukalBerpassword(elemenButang) {
-        if (currentGuru) {
-            alert("Akses ditolak. Fungsi reset merit hanya dibenarkan pada paparan Pentadbir / Admin.");
-            return;
-        }
+        return resetMeritMengikutSkop('KELAS', elemenButang);
+    }
 
-        cetusGegar(elemenButang);
-        const pwd = prompt("Sila masukkan kata laluan untuk reset markah merit:");
-        if (pwd === null) return; 
-        if (pwd !== "mba0024") {
-            alert("Kata laluan salah! Akses ditolak.");
+    async function resetSemuaKelasBerpassword(elemenButang) {
+        return resetMeritMengikutSkop('SEMUA', elemenButang);
+    }
+
+    function mesejRalatFirebase(error) {
+        const kod = error && (error.code || error.name) ? (error.code || error.name) : 'RALAT_TIDAK_DIKENALI';
+        const mesej = error && error.message ? error.message : String(error || 'Tiada maklumat ralat diterima.');
+        return `${kod}: ${mesej}`;
+    }
+
+    async function resetMeritMengikutSkop(skop, elemenButang) {
+        if (currentGuru) {
+            alert('Akses ditolak. Fungsi reset merit hanya dibenarkan pada paparan Pentadbir / Admin.');
             return;
         }
+        if (elemenButang && elemenButang.disabled) return;
+        cetusGegar(elemenButang);
+        if (!sahkanKataLaluanAdmin()) return;
 
         const thn = document.getElementById('pukalTahun').value;
         const kls = document.getElementById('pukalKelas').value;
-        let senaraiTarget = databaseMurid.filter(m => m.tahun == thn && m.namaKelas == kls);
-        if (senaraiTarget.length === 0) return alert("Tiada murid dijumpai dalam kelas ini.");
+        const labelSkop = skop === 'SEMUA' ? 'SEMUA KELAS DAN ALIRAN (PRASEKOLAH, PPKI, TAHUN 1 HINGGA 6)' : formatLokasiMurid(thn, kls).toUpperCase();
 
-        const inputNilai = prompt(`Pengesahan Kata Laluan Berjaya!\nMasukkan nilai markah merit baru untuk SEMUA murid kelas ${thn} ${kls}:`, "0");
-        if (inputNilai === null) return; 
-        
-        const nilaiBaru = parseInt(inputNilai, 10);
-        if (isNaN(nilaiBaru)) {
-            alert("Nilai tidak sah. Sila masukkan nombor sahaja.");
+        // Baca senarai terkini daripada Firebase supaya operasi reset tidak bergantung
+        // pada data paparan yang mungkin belum selesai dimuatkan atau sudah lapuk.
+        let senaraiTarget = [];
+        try {
+            const snapPelajar = await db.ref('pelajar').once('value');
+            const semuaData = snapPelajar.val() || {};
+            senaraiTarget = Object.entries(semuaData)
+                .filter(([uid, murid]) => uid && murid && typeof murid === 'object')
+                .map(([uid, murid]) => ({ ...murid, uid }));
+
+            if (skop === 'KELAS') {
+                senaraiTarget = senaraiTarget.filter(m =>
+                    String(m.tahun) === String(thn) &&
+                    String(m.namaKelas || '').toUpperCase() === String(kls || '').toUpperCase()
+                );
+            }
+        } catch (error) {
+            console.error('Gagal membaca senarai murid untuk reset:', error);
+            alert(`Tidak dapat membaca data murid daripada Firebase.\n\n${mesejRalatFirebase(error)}`);
             return;
         }
 
-        if (confirm(`PENGESAHAN AKHIR:\nAdakah anda pasti mahu menetapkan semula (RESET) markah merit SEMUA murid kelas ${thn} ${kls} kepada ${nilaiBaru}?`)) {
-            for (let murid of senaraiTarget) {
-                const sebelum = Number(murid.markah || 0);
-                const beza = nilaiBaru - sebelum;
-                await db.ref('pelajar/' + murid.uid + '/markah').set(nilaiBaru);
-                await db.ref('logMerit').push({
-                    uid: murid.uid, nama: murid.nama, tahun: murid.tahun, kelas: murid.namaKelas,
-                    guruToken: 'ADMIN', guruId: 'ADMIN', guruNama: 'PENTADBIR SISTEM (RESET)',
-                    perubahan: beza, sebelum: sebelum, selepas: nilaiBaru,
-                    kaedah: 'RESET_ADMIN', tarikh: getTarikhHariIni(), timestamp: firebase.database.ServerValue.TIMESTAMP
-                });
-            }
-            await kemaskiniRanking(thn, kls);
-            alert(`Markah merit bagi semua murid kelas ${thn} ${kls} telah berjaya diset semula kepada ${nilaiBaru}!`);
+        if (!senaraiTarget.length) {
+            return alert(skop === 'SEMUA' ? 'Tiada murid berdaftar dalam Firebase.' : 'Tiada murid dijumpai dalam kelas ini.');
         }
+
+        const inputNilai = prompt(
+            `Masukkan nilai merit baharu bagi ${labelSkop}.\nUntuk reset biasa, masukkan 0:`,
+            '0'
+        );
+        if (inputNilai === null) return;
+        const nilaiBaru = Number(String(inputNilai).trim());
+        if (!Number.isFinite(nilaiBaru) || !Number.isInteger(nilaiBaru)) {
+            return alert('Nilai tidak sah. Sila masukkan nombor bulat sahaja.');
+        }
+
+        const bilAkanBerubah = senaraiTarget.filter(m => Number(m.markah || 0) !== nilaiBaru).length;
+        if (bilAkanBerubah === 0) {
+            return alert(`Semua ${senaraiTarget.length} murid dalam ${labelSkop} sudah mempunyai nilai merit ${nilaiBaru}. Tiada perubahan diperlukan.`);
+        }
+
+        if (!confirm(
+            `PENGESAHAN AKHIR\n\nAnda akan menetapkan merit ${bilAkanBerubah} daripada ${senaraiTarget.length} murid dalam ${labelSkop} kepada ${nilaiBaru}.\n\nRekod audit setiap perubahan akan disimpan. Tindakan ini tidak boleh dibuat asal secara automatik.\n\nTeruskan?`
+        )) return;
+
+        const butangAsalText = elemenButang ? elemenButang.innerText : '';
+        if (elemenButang) {
+            elemenButang.disabled = true;
+            elemenButang.innerText = '⏳ SEDANG RESET...';
+        }
+
+        const tarikh = getTarikhHariIni();
+        const BIL_MURID_SETIAP_BATCH = 25;
+        let jumlahBerubah = 0;
+        let jumlahBatchBerjaya = 0;
+        let batchDipecahkan = false;
+        const tahunTerlibat = new Set();
+        const senaraiGagal = [];
+
+        try {
+            // Reset dipecahkan kepada batch kecil supaya satu permintaan tidak
+            // terlalu besar apabila melibatkan semua kelas dan rekod audit.
+            for (let mula = 0; mula < senaraiTarget.length; mula += BIL_MURID_SETIAP_BATCH) {
+                const batch = senaraiTarget.slice(mula, mula + BIL_MURID_SETIAP_BATCH);
+                const updates = {};
+                const rekodDalamBatch = [];
+                let bilDalamBatch = 0;
+
+                batch.forEach(m => {
+                    const sebelum = Number(m.markah || 0);
+                    if (sebelum === nilaiBaru) return;
+
+                    const beza = nilaiBaru - sebelum;
+                    const uidPath = String(m.uid);
+                    updates[`pelajar/${uidPath}/markah`] = nilaiBaru;
+
+                    const logId = db.ref('logMerit').push().key;
+                    const dataLog = {
+                        uid: uidPath,
+                        nama: String(m.nama || ''),
+                        tahun: m.tahun == null ? '' : String(m.tahun),
+                        kelas: String(m.namaKelas || ''),
+                        guruToken: 'ADMIN',
+                        guruId: 'ADMIN',
+                        guruNama: 'PENTADBIR SISTEM (RESET)',
+                        perubahan: beza,
+                        sebelum,
+                        selepas: nilaiBaru,
+                        kaedah: skop === 'SEMUA' ? 'RESET_ADMIN_SEMUA_KELAS' : 'RESET_ADMIN_KELAS',
+                        skopReset: skop,
+                        tarikh,
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    };
+                    updates[`logMerit/${logId}`] = dataLog;
+                    rekodDalamBatch.push({ uid: uidPath, nama: String(m.nama || ''), logId, dataLog });
+                    bilDalamBatch++;
+                    if (m.tahun != null && String(m.tahun).trim() !== '') {
+                        tahunTerlibat.add(String(m.tahun));
+                    }
+                });
+
+                if (bilDalamBatch === 0) continue;
+
+                try {
+                    await db.ref().update(updates);
+                    jumlahBerubah += bilDalamBatch;
+                    jumlahBatchBerjaya++;
+                } catch (batchError) {
+                    // Jika satu rekod dalam batch menyebabkan penolakan, cuba
+                    // simpan murid satu demi satu untuk mengasingkan rekod punca.
+                    batchDipecahkan = true;
+                    console.warn(`Batch reset bermula rekod ${mula + 1} ditolak; cuba simpan secara individu:`, batchError);
+                    for (const rekod of rekodDalamBatch) {
+                        const kemaskiniIndividu = {};
+                        kemaskiniIndividu[`pelajar/${rekod.uid}/markah`] = nilaiBaru;
+                        kemaskiniIndividu[`logMerit/${rekod.logId}`] = rekod.dataLog;
+                        try {
+                            await db.ref().update(kemaskiniIndividu);
+                            jumlahBerubah++;
+                        } catch (individuError) {
+                            console.error(`Reset gagal untuk murid ${rekod.nama} (${rekod.uid}):`, individuError);
+                            senaraiGagal.push({ nama: rekod.nama || rekod.uid, uid: rekod.uid, error: individuError });
+                        }
+                    }
+                }
+            }
+
+            // Jika ada batch yang telah disimpan, kemas kini ranking berdasarkan
+            // markah semasa. Ranking diproses berasingan supaya kegagalannya
+            // tidak menyebabkan reset yang sudah berjaya dilabel sebagai gagal.
+            const ralatRanking = [];
+            if (jumlahBerubah > 0) {
+                for (const tahun of Array.from(tahunTerlibat).sort()) {
+                    try {
+                        await kemaskiniRanking(tahun);
+                    } catch (rankingError) {
+                        console.error(`Markah telah disimpan tetapi ranking ${labelTahapMurid(tahun)} gagal dikemas kini:`, rankingError);
+                        ralatRanking.push(`${labelTahapMurid(tahun)}: ${mesejRalatFirebase(rankingError)}`);
+                    }
+                }
+            }
+
+            if (senaraiGagal.length) {
+                const senaraiRingkas = senaraiGagal.slice(0, 5).map(x => `• ${x.nama}: ${mesejRalatFirebase(x.error)}`).join('\n');
+                const baki = senaraiGagal.length > 5 ? `\n...dan ${senaraiGagal.length - 5} rekod lain.` : '';
+                alert(
+                    `Reset separa: ${jumlahBerubah} daripada ${bilAkanBerubah} murid berjaya dikemaskini.\n\n${jumlahBerubah > 0 ? 'Markah dan log audit bagi murid yang berjaya telah disimpan.' : 'Tiada perubahan berjaya disimpan.'}\n\nRekod yang gagal:\n${senaraiRingkas}${baki}\n\nSemak UID murid dan Firebase Database Rules. Jalankan semula reset dengan nilai yang sama selepas pembetulan; rekod yang sudah mempunyai nilai sasaran akan dilangkau.`
+                );
+                return;
+            }
+
+            let mesejBerjaya = `Reset merit berjaya. ${jumlahBerubah} murid dalam ${labelSkop} telah dikemaskini kepada ${nilaiBaru}.\nRekod audit disimpan.`;
+            if (batchDipecahkan) {
+                mesejBerjaya += '\n\nNota: Sistem mengasingkan batch secara automatik dan berjaya menyimpan rekod secara individu.';
+            }
+            if (ralatRanking.length) {
+                mesejBerjaya += `\n\nAMARAN: Markah berjaya disimpan tetapi ranking belum dapat dikemas kini sepenuhnya:\n${ralatRanking.join('\n')}`;
+            }
+            alert(mesejBerjaya);
+        } catch (error) {
+            console.error('Ralat tidak dijangka semasa reset merit:', error);
+            alert(`Operasi reset tidak dapat diselesaikan.\n\nPunca ralat Firebase:\n${mesejRalatFirebase(error)}\n\nSila semak sambungan dan kebenaran Firebase.`);
+        } finally {
+            if (elemenButang) {
+                elemenButang.disabled = false;
+                elemenButang.innerText = butangAsalText;
+            }
+        }
+    }
+
+    // ==================== PENGURUSAN KELAS DINAMIK ====================
+    // Kelas arus perdana diambil daripada konfigurasiKelas; aliran khas
+    // Prasekolah dan PPKI disimpan sebagai tahap tersendiri.
+    function dapatkanSenaraiKelas() {
+        const nama = ['DELIMA', 'ZAMRUD'];
+        const tambahJikaKelasArusPerdana = nilai => {
+            const n = String(nilai || '').trim().toUpperCase();
+            if (n && !ialahAliranKhas(n) && !nama.includes(n)) nama.push(n);
+        };
+        Object.values(konfigurasiKelasFirebase || {}).forEach(rekod => {
+            tambahJikaKelasArusPerdana(rekod && (rekod.nama || rekod.label));
+        });
+        // Data kelas lama kekal boleh dicapai walaupun tiada konfigurasi khusus.
+        (databaseMurid || []).forEach(m => tambahJikaKelasArusPerdana(m && m.namaKelas));
+        return nama;
+    }
+
+    function binaPilihanSelect(el, pilihan, nilaiLama) {
+        if (!el) return;
+        el.innerHTML = '';
+        pilihan.forEach(item => {
+            const op = document.createElement('option');
+            op.value = item.value;
+            op.textContent = item.label;
+            el.appendChild(op);
+        });
+        if (pilihan.some(x => String(x.value) === String(nilaiLama))) el.value = nilaiLama;
+        else if (pilihan.length) el.value = pilihan[0].value;
+    }
+
+    function pilihanTahunMurid(adaSemua = false, labelSemua = 'Semua Aliran') {
+        const pilihan = [];
+        if (adaSemua) pilihan.push({ value: 'ALL', label: labelSemua });
+        for (let tahun = 1; tahun <= 6; tahun++) {
+            pilihan.push({ value: String(tahun), label: `Tahun ${tahun}` });
+        }
+        SENARAI_ALIRAN_KHAS.forEach(x => pilihan.push({ value: x.value, label: x.label }));
+        return pilihan;
+    }
+
+    function pilihanKelasMurid(adaSemua = false, termasukAliranKhas = false, labelSemua = 'Semua Kelas') {
+        const pilihan = [];
+        if (adaSemua) pilihan.push({ value: 'ALL', label: labelSemua });
+        senaraiKelasSekolah.forEach(n => pilihan.push({ value: n, label: n }));
+        if (termasukAliranKhas) SENARAI_ALIRAN_KHAS.forEach(x => pilihan.push({ value: x.value, label: x.label }));
+        return pilihan;
+    }
+
+    function syncKelasMengikutTahun(idTahun, idKelas, termasukSemua = false) {
+        const elTahun = document.getElementById(idTahun);
+        const elKelas = document.getElementById(idKelas);
+        if (!elTahun || !elKelas) return;
+        const tahun = String(elTahun.value || '');
+        const lama = elKelas.value;
+        let pilihan;
+        if (ialahAliranKhas(tahun)) {
+            const khas = SENARAI_ALIRAN_KHAS.find(x => x.value === tahun);
+            pilihan = [{ value: khas.value, label: khas.label }];
+            elKelas.disabled = true;
+        } else {
+            pilihan = pilihanKelasMurid(termasukSemua && tahun === 'ALL', termasukSemua && tahun === 'ALL');
+            elKelas.disabled = false;
+        }
+        binaPilihanSelect(elKelas, pilihan, lama);
+    }
+
+    function kemaskiniPilihanKelasSemuaModul() {
+        senaraiKelasSekolah = dapatkanSenaraiKelas();
+
+        const pasangan = [
+            ['regTahun', 'regKelas', false],
+            ['gRegTahun', 'gRegKelas', false],
+            ['selTahunBacaan', 'selKelasBacaan', false],
+            ['selTahunHadir', 'selKelasHadir', false],
+            ['pukalTahun', 'pukalKelas', false],
+            ['printFilterTahun', 'printFilterKelas', true]
+        ];
+        pasangan.forEach(([idTahun, idKelas, termasukSemua]) => {
+            const elTahun = document.getElementById(idTahun);
+            const elKelas = document.getElementById(idKelas);
+            if (!elTahun || !elKelas) return;
+            const nilaiTahunLama = elTahun.value;
+            binaPilihanSelect(elTahun, pilihanTahunMurid(idTahun === 'printFilterTahun', 'Semua Aliran (termasuk Prasekolah & PPKI)'), nilaiTahunLama);
+            syncKelasMengikutTahun(idTahun, idKelas, termasukSemua);
+            // Listener fasa capture memastikan kelas dipadankan sebelum fungsi
+            // onchange sedia ada (render, carian atau laporan) dijalankan.
+            if (elTahun.dataset.syncKelasTerpasang !== '1') {
+                elTahun.addEventListener('change', () => syncKelasMengikutTahun(idTahun, idKelas, termasukSemua), true);
+                elTahun.dataset.syncKelasTerpasang = '1';
+            }
+        });
+
+        // Senarai kelas untuk fungsi naik kelas hanya kelas arus perdana.
+        const naik = document.getElementById('naikKelasNama');
+        if (naik) {
+            const lama = naik.value;
+            const pilihan = [{ value: 'ALL', label: 'Semua kelas arus perdana' }, ...senaraiKelasSekolah.map(n => ({ value: n, label: n + ' sahaja' }))];
+            binaPilihanSelect(naik, pilihan, lama);
+        }
+
+        // Carian utama: Tahun 1-6 x semua kelas arus perdana, diikuti
+        // tiga pilihan aliran khas yang berdiri sendiri.
+        const carian = document.getElementById('cariKelasUtama');
+        if (carian) {
+            const pilihanLama = carian.value;
+            const pilihan = [{ value: '', label: '-- Pilih Tahun / Aliran & Kelas --' }];
+            for (let tahun = 1; tahun <= 6; tahun++) {
+                senaraiKelasSekolah.forEach(nama => pilihan.push({ value: `${tahun}|${nama}`, label: `Tahun ${tahun} ${nama}` }));
+            }
+            SENARAI_ALIRAN_KHAS.forEach(x => pilihan.push({ value: `${x.value}|${x.value}`, label: x.label }));
+            binaPilihanSelect(carian, pilihan, pilihanLama);
+        }
+        binaGridKelas();
+        binaGridKelasKR();
+        renderSenaraiKelasAdmin();
+    }
+
+    async function tambahKelasAdmin(btn) {
+        if (currentGuru) return alert('Fungsi ini hanya tersedia untuk pentadbir.');
+        if (!sahkanKataLaluanAdmin()) return;
+        const input = document.getElementById('namaKelasBaharu');
+        const nama = String(input.value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+        if (!nama) return alert('Sila masukkan nama kelas.');
+        if (nama === 'ALL') return alert('Nama ALL ialah kata kunci sistem dan tidak boleh digunakan sebagai nama kelas.');
+        if (ialahAliranKhas(nama)) return alert(`${nama} ialah aliran khas sedia ada dan tidak perlu ditambah sebagai kelas baharu.`);
+        if (nama.length > 35) return alert('Nama kelas terlalu panjang. Maksimum 35 aksara.');
+        if (/[.#$\[\]/]/.test(nama)) return alert('Nama kelas tidak boleh mengandungi aksara . # $ / [ atau ].');
+        if (dapatkanSenaraiKelas().some(x => x.toUpperCase() === nama)) {
+            return alert(`Kelas ${nama} telah wujud dalam sistem.`);
+        }
+
+        const butang = btn;
+        const teksAsal = butang ? butang.innerText : '';
+        if (butang) { butang.disabled = true; butang.innerText = 'MENYIMPAN...'; }
+        try {
+            const rujukan = db.ref('konfigurasiKelas').push();
+            await rujukan.set({
+                nama, aktif: true,
+                diciptaOleh: 'PENTADBIR SISTEM',
+                tarikhDicipta: getTarikhHariIni(),
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+            konfigurasiKelasFirebase[rujukan.key] = { nama, aktif: true };
+            input.value = '';
+            kemaskiniPilihanKelasSemuaModul();
+            const status = document.getElementById('statusTambahKelas');
+            status.textContent = `Kelas ${nama} berjaya ditambah dan kini tersedia dalam semua modul.`;
+            alert(`Kelas ${nama} berjaya ditambah.`);
+        } catch (error) {
+            console.error('Gagal tambah kelas:', error);
+            alert(`Kelas tidak berjaya disimpan ke Firebase.\n\nPunca: ${mesejRalatFirebase(error)}\n\nSemak sambungan dan Firebase Database Rules.`);
+        } finally {
+            if (butang) { butang.disabled = false; butang.innerText = teksAsal || '➕ TAMBAH KELAS'; }
+        }
+    }
+
+    function renderSenaraiKelasAdmin() {
+        const el = document.getElementById('senaraiKelasAdmin');
+        if (!el) return;
+        const kelasAsas = ['DELIMA', 'ZAMRUD'];
+        const tambahan = senaraiKelasSekolah.filter(n => !kelasAsas.includes(n));
+        const cip = (n, jenis, warna) => `<span style="display:inline-block;padding:7px 10px;border-radius:10px;background:${warna[0]};color:${warna[1]};border:1px solid ${warna[2]};font-size:.74rem;font-weight:800;">${escapeHtml(n)} • ${jenis}</span>`;
+        el.innerHTML = `
+            <div style="font-size:.74rem; font-weight:800; color:var(--gray-600); margin:10px 0 7px;">KELAS ARUS PERDANA</div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                ${senaraiKelasSekolah.map(n => cip(n, kelasAsas.includes(n) ? 'ASAS' : 'TAMBAHAN', kelasAsas.includes(n) ? ['#eff6ff','#1d4ed8','#bfdbfe'] : ['#ecfdf5','#047857','#bbf7d0'])).join('')}
+            </div>
+            <div style="font-size:.74rem; font-weight:800; color:var(--gray-600); margin:12px 0 7px;">ALIRAN KHAS (SEDIA ADA)</div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                ${SENARAI_ALIRAN_KHAS.map(x => cip(x.label, 'ALIRAN KHAS', ['#f5f3ff','#6d28d9','#ddd6fe'])).join('')}
+            </div>
+            ${tambahan.length ? '' : '<div style="font-size:.72rem;color:var(--gray-500);margin-top:7px;">Belum ada kelas arus perdana tambahan.</div>'}
+        `;
+    }
+
+    async function bukaPengurusanKelas() {
+        if (currentGuru) return alert('Modul ini hanya tersedia untuk pentadbir.');
+        document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
+        document.getElementById('menuFolder').style.display = 'none';
+        document.getElementById('pengurusanKelasView').style.display = 'block';
+        document.getElementById('senaraiMuridTiadaKelas').innerHTML = '';
+        document.getElementById('statusPadamMuridTiadaKelas').textContent = '';
+        document.getElementById('btnPadamMuridTiadaKelas').style.display = 'none';
+        kemaskiniPilihanKelasSemuaModul();
+        await imbasMuridTiadaKelas();
+    }
+
+    function senaraiRekodMuridTanpaKelas(data) {
+        return Object.entries(data || {}).filter(([uid, m]) => {
+            if (!uid || !m || typeof m !== 'object') return false;
+            return !String(m.namaKelas || '').trim();
+        }).map(([uid, m]) => ({ uid, ...(m || {}) }));
+    }
+
+    async function imbasMuridTiadaKelas(btn) {
+        if (currentGuru) return alert('Akses ditolak.');
+        const container = document.getElementById('senaraiMuridTiadaKelas');
+        const status = document.getElementById('statusPadamMuridTiadaKelas');
+        const btnPadam = document.getElementById('btnPadamMuridTiadaKelas');
+        const teksAsal = btn ? btn.innerText : '';
+        if (btn) { btn.disabled = true; btn.innerText = 'MENGIMBAS...'; }
+        status.textContent = '';
+        btnPadam.style.display = 'none';
+        try {
+            const snap = await db.ref('pelajar').once('value');
+            const data = snap.val() || {};
+            const senarai = senaraiRekodMuridTanpaKelas(data);
+            if (!senarai.length) {
+                container.innerHTML = '<div class="murid-item" style="text-align:center;color:#047857;">✅ Tiada rekod murid tanpa kelas ditemui.</div>';
+                return;
+            }
+            container.innerHTML = `
+                <div class="murid-item" style="border:1px solid #fecaca;background:#fff7f7;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                        <b style="color:#b91c1c;">Ditemui ${senarai.length} rekod tanpa kelas</b>
+                        <label style="font-size:.72rem;font-weight:800;white-space:nowrap;"><input type="checkbox" id="pilihSemuaTiadaKelas" onchange="pilihSemuaRekodTiadaKelas(this.checked)" style="width:auto;margin:0 4px 0 0;"> PILIH SEMUA</label>
+                    </div>
+                    <div style="font-size:.7rem;color:var(--gray-600);margin-top:5px;">Tandakan rekod yang ingin dipadam. Rekod akan disemak semula sebelum pemadaman.</div>
+                </div>
+                ${senarai.map((m, i) => `
+                    <label class="murid-item" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+                        <input class="chkMuridTiadaKelas" type="checkbox" value="${escapeHtml(m.uid)}" style="width:20px;height:20px;flex:0 0 20px;margin:2px 0 0;">
+                        <span style="min-width:0;">
+                            <b>${escapeHtml(m.nama || 'TANPA NAMA')}</b><br>
+                            <small style="color:var(--gray-600);">UID: ${escapeHtml(m.uid)}</small><br>
+                            <small style="color:var(--danger);font-weight:700;">Tahun: ${escapeHtml(m.tahun || 'Tiada')} • Nama kelas: TIADA</small>
+                        </span>
+                    </label>
+                `).join('')}
+            `;
+            btnPadam.style.display = 'block';
+            status.textContent = 'Nota: Operasi hanya memadam rekod induk pelajar yang masih tiada namaKelas. Log merit, rekod bacaan dan audit sejarah dikekalkan.';
+        } catch (error) {
+            console.error('Gagal imbas rekod tanpa kelas:', error);
+            container.innerHTML = '<div class="murid-item" style="color:#b91c1c;">Tidak dapat membaca data murid daripada Firebase.</div>';
+            status.textContent = `Punca: ${mesejRalatFirebase(error)}`;
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = teksAsal || '🔎 IMBAS REKOD MURID TANPA KELAS'; }
+        }
+    }
+
+    function pilihSemuaRekodTiadaKelas(checked) {
+        document.querySelectorAll('.chkMuridTiadaKelas').forEach(el => { el.checked = !!checked; });
+    }
+
+    async function padamMuridTiadaKelasTerpilih(btn) {
+        if (currentGuru) return alert('Akses ditolak.');
+        if (!sahkanKataLaluanAdmin()) return;
+        const uids = [...document.querySelectorAll('.chkMuridTiadaKelas:checked')].map(el => el.value);
+        if (!uids.length) return alert('Sila pilih sekurang-kurangnya satu rekod murid.');
+        if (!confirm(`PENGESAHAN PEMADAMAN\n\nAnda memilih ${uids.length} rekod murid tanpa kelas.\n\nSistem akan membaca semula setiap rekod dan hanya memadam rekod yang masih tiada namaKelas. Log merit dan rekod audit sejarah tidak akan dipadam.\n\nTeruskan?`)) return;
+        const taip = prompt(`Untuk mengesahkan, taip PADAM ${uids.length}:`);
+        if (taip !== `PADAM ${uids.length}`) return alert('Pengesahan tidak sepadan. Tiada rekod dipadam.');
+
+        const teksAsal = btn.innerText;
+        btn.disabled = true;
+        let berjaya = 0, dilangkau = 0;
+        const gagal = [];
+        try {
+            for (let i = 0; i < uids.length; i++) {
+                const uid = uids[i];
+                btn.innerText = `MEMADAM ${i + 1}/${uids.length}...`;
+                try {
+                    const snap = await db.ref('pelajar/' + uid).once('value');
+                    if (!snap.exists()) { dilangkau++; continue; }
+                    const m = snap.val() || {};
+                    // Pemeriksaan semula mencegah rekod yang telah dilengkapkan
+                    // dengan kelas selepas imbasan daripada terpadam.
+                    if (String(m.namaKelas || '').trim()) { dilangkau++; continue; }
+                    await db.ref('pelajar/' + uid).remove();
+                    berjaya++;
+                    // Log pembersihan ialah audit tambahan. Jika laluan log tidak
+                    // dibenarkan, pemadaman yang telah berjaya tidak dibatalkan.
+                    try {
+                        await db.ref('logPembersihanMurid').push().set({
+                            uid, nama: m.nama || 'TANPA NAMA', tahun: m.tahun || '',
+                            sebab: 'Rekod murid tiada namaKelas',
+                            tindakanOleh: 'PENTADBIR SISTEM', tarikh: getTarikhHariIni(),
+                            timestamp: firebase.database.ServerValue.TIMESTAMP
+                        });
+                    } catch (auditError) {
+                        console.warn('Rekod induk dipadam tetapi log pembersihan gagal disimpan:', auditError);
+                    }
+                } catch (error) {
+                    gagal.push({ uid, error: mesejRalatFirebase(error) });
+                }
+            }
+            await imbasMuridTiadaKelas();
+            let mesej = `Selesai. ${berjaya} rekod berjaya dipadam.`;
+            if (dilangkau) mesej += ` ${dilangkau} rekod dilangkau kerana sudah tiada atau telah mempunyai kelas.`;
+            if (gagal.length) mesej += ` ${gagal.length} rekod gagal dipadam: ` + gagal.slice(0, 5).map(x => `${x.uid} (${x.error})`).join('; ');
+            document.getElementById('statusPadamMuridTiadaKelas').textContent = mesej;
+            alert(mesej);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = teksAsal;
+        }
+    }
+
+    function bukaNaikKelas() {
+        if (currentGuru) return alert('Modul ini hanya tersedia untuk pentadbir.');
+        document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
+        document.getElementById('menuFolder').style.display = 'none';
+        document.getElementById('naikKelasView').style.display = 'block';
+        kemaskiniInfoNaikKelas();
+    }
+
+    function kemaskiniInfoNaikKelas() {
+        const t = document.getElementById('naikKelasTahun').value;
+        const k = document.getElementById('naikKelasNama').value;
+        const sasaran = t === 'ALL' ? 'Semua murid Tahun 1 hingga Tahun 5' : `Murid Tahun ${t}`;
+        const kelas = k === 'ALL' ? 'semua kelas / aliran' : k;
+        const layak = databaseMurid.filter(m => {
+            const tahun = Number(m.tahun);
+            return tahun >= 1 && tahun <= 5 && Number(m.tahunAkademik || 2026) <= 2026 && (t === 'ALL' || tahun === Number(t)) && (k === 'ALL' || String(m.namaKelas).toUpperCase() === k) && Number(m.naikKelasTerakhir || 0) < 2027;
+        }).length;
+        document.getElementById('naikKelasInfo').textContent = `${sasaran} (${kelas}). Anggaran murid yang layak dinaikkan: ${layak}. Tahun 6 dikecualikan.`;
+    }
+
+    async function prosesNaikKelas2027(elemenButang) {
+        if (currentGuru) return alert('Akses ditolak. Fungsi ini hanya untuk pentadbir.');
+        if (typeof sahkanKataLaluanAdmin !== 'function' || !sahkanKataLaluanAdmin()) return;
+
+        const t = document.getElementById('naikKelasTahun').value;
+        const k = document.getElementById('naikKelasNama').value;
+        const senaraiTarget = databaseMurid.filter(m => {
+            const tahun = Number(m.tahun);
+            return tahun >= 1 && tahun <= 5 && Number(m.tahunAkademik || 2026) <= 2026 && (t === 'ALL' || tahun === Number(t)) && (k === 'ALL' || String(m.namaKelas).toUpperCase() === k) && Number(m.naikKelasTerakhir || 0) < 2027;
+        });
+
+        if (!senaraiTarget.length) return alert('Tiada murid yang layak dinaikkan. Semak pilihan atau pastikan proses naik kelas 2027 belum dilakukan.');
+        const ringkasanTahun = senaraiTarget.reduce((acc, m) => {
+            const key = `Tahun ${m.tahun} → Tahun ${Number(m.tahun) + 1}`;
+            acc[key] = (acc[key] || 0) + 1;
+            return acc;
+        }, {});
+        const ringkasan = Object.entries(ringkasanTahun).map(([a, b]) => `${a}: ${b} murid`).join('\n');
+        if (!confirm(`PENGESAHAN NAIK KELAS 2027\n\n${ringkasan}\n\nJumlah: ${senaraiTarget.length} murid\nKelas arus perdana dikekalkan. Prasekolah dan PPKI tidak terlibat; Tahun 6 tidak diubah.\n\nTeruskan?`)) return;
+
+        cetusGegar(elemenButang);
+        const updates = {};
+        const pasanganRanking = new Set();
+        const tarikh = getTarikhHariIni();
+
+        senaraiTarget.forEach(m => {
+            const tahunAsal = String(m.tahun);
+            const tahunBaharu = String(Number(m.tahun) + 1);
+            const kelas = String(m.namaKelas || '').toUpperCase();
+            updates[`pelajar/${m.uid}/tahun`] = tahunBaharu;
+            updates[`pelajar/${m.uid}/naikKelasTerakhir`] = 2027;
+            updates[`pelajar/${m.uid}/tahunAkademik`] = 2027;
+            pasanganRanking.add(`${tahunAsal}|${kelas}`);
+            pasanganRanking.add(`${tahunBaharu}|${kelas}`);
+
+            const logId = db.ref('logNaikKelas').push().key;
+            updates[`logNaikKelas/${logId}`] = {
+                uid: m.uid, nama: m.nama,
+                tahunAsal, kelasAsal: kelas,
+                tahunBaharu, kelasBaharu: kelas,
+                sesi: 2027, tarikh,
+                tindakanOleh: 'PENTADBIR SISTEM',
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+        });
+
+        try {
+            await db.ref().update(updates);
+            for (const item of pasanganRanking) {
+                const [tahun, kelas] = item.split('|');
+                await kemaskiniRanking(tahun, kelas);
+            }
+            document.getElementById('naikKelasStatus').innerHTML = `<div class="murid-item" style="border:1px solid #86efac;background:#f0fdf4;color:#166534;"><b>✅ Naik kelas 2027 berjaya.</b><br>${senaraiTarget.length} rekod murid telah dikemaskini. Nama kelas dan merit dikekalkan. Log audit disimpan.</div>`;
+            kemaskiniInfoNaikKelas();
+            alert(`Berjaya menaikkan ${senaraiTarget.length} murid ke tahun persekolahan 2027.`);
+        } catch (error) {
+            console.error('Ralat naik kelas:', error);
+            alert('Proses naik kelas gagal disimpan. Sila semak sambungan Firebase dan cuba semula.');
+        }
+    }
+
+    function sahkanKataLaluanAdmin() {
+        if (currentGuru) return false;
+        const pwd = prompt('Sila masukkan kata laluan pentadbir untuk meneruskan operasi ini:');
+        if (pwd === null) return false;
+        if (pwd !== 'mba0024') {
+            alert('Kata laluan salah. Akses ditolak.');
+            return false;
+        }
+        return true;
     }
 
     function kembali() { 
@@ -1780,7 +2695,7 @@
         if(!uid || !nama) return alert("Sila isikan UID dan Nama!");
         
         const rekodLama = databaseMurid.find(m => m.uid === uid);
-        await db.ref('pelajar/' + uid).update({ 
+        const dataKemaskini = {
             nama: nama, tahun: thn, namaKelas: kls, rmt: isRMT,
             guruBacaan: {
                 jenisBacaan: jBacaan, jilidIqra: (jBacaan === 'IQRA') ? jilid : "-", mukaSurat: Number(ms),
@@ -1788,7 +2703,9 @@
                 guruId: (currentGuru && currentGuru.id) || 'ADMIN',
                 guruNama: getActorName(), updatedAt: firebase.database.ServerValue.TIMESTAMP
             }
-        });
+        };
+        if (!rekodLama) { dataKemaskini.tahunAkademik = Number(getTarikhHariIni().slice(0, 4)); dataKemaskini.tarikhDaftar = getTarikhHariIni(); }
+        await db.ref('pelajar/' + uid).update(dataKemaskini);
         const snap = await db.ref('pelajar/' + uid + '/markah').once('value');
         if(!snap.exists()) await db.ref('pelajar/' + uid + '/markah').set(0);
         await kemaskiniRanking(thn, kls);
@@ -1928,14 +2845,21 @@
         if(!grid) return;
         grid.innerHTML = "";
         for(let t=1; t<=6; t++) {
-            ['DELIMA', 'ZAMRUD'].forEach(k => {
+            senaraiKelasSekolah.forEach(k => {
                 const btn = document.createElement('div');
                 btn.className = 'card-btn';
-                btn.innerText = `${t} ${k}`;
-                btn.onclick = () => pilihKelasKerjaRumah(t, k);
+                btn.innerText = `Tahun ${t} ${k}`;
+                btn.onclick = () => pilihKelasKerjaRumah(String(t), k);
                 grid.appendChild(btn);
             });
         }
+        SENARAI_ALIRAN_KHAS.forEach(x => {
+            const btn = document.createElement('div');
+            btn.className = 'card-btn';
+            btn.innerText = x.label;
+            btn.onclick = () => pilihKelasKerjaRumah(x.value, x.value);
+            grid.appendChild(btn);
+        });
     }
 
     function bukaKerjaRumah() {
@@ -1957,7 +2881,7 @@
         curKrKelas = kelas;
         document.getElementById('pilihKelasKRContainer').style.display = 'none';
         document.getElementById('subjekKRWrapper').style.display = 'block';
-        document.getElementById('krTajuk').innerText = `KERJA RUMAH: ${tahun} ${kelas}`;
+        document.getElementById('krTajuk').innerText = `KERJA RUMAH: ${formatLokasiMurid(tahun, kelas)}`;
         renderKerjaRumah();
     }
 
@@ -2149,7 +3073,7 @@
         let listRMT = databaseMurid.filter(m => m.rmt === true || m.rmt === "true"); 
         
         listRMT.sort((a,b) => {
-            if (parseInt(a.tahun) !== parseInt(b.tahun)) return parseInt(a.tahun) - parseInt(b.tahun);
+            if (String(a.tahun) !== String(b.tahun)) return String(a.tahun).localeCompare(String(b.tahun), 'ms', { numeric: true });
             if (a.namaKelas !== b.namaKelas) return a.namaKelas.localeCompare(b.namaKelas);
             return a.nama.localeCompare(b.nama);
         });
@@ -2160,7 +3084,7 @@
             if(isHadir) hadirCount++;
             container.innerHTML += `
             <div class="murid-item" style="display:flex; justify-content:space-between; align-items:center;">
-                <div><b>${escapeHtml(m.nama)}</b><div style="font-size:0.75rem; color:var(--gray-600);">TAHUN ${m.tahun} ${escapeHtml(m.namaKelas)}</div></div>
+                <div><b>${escapeHtml(m.nama)}</b><div style="font-size:0.75rem; color:var(--gray-600);">${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</div></div>
                 <div style="display:flex; gap:8px;">
                     <button class="btn-aksi" style="background:${isHadir?'var(--success)':'#cbd5e1'}; padding:8px 12px;" onclick="setKehadiranRMT('${m.uid}', true)">
                         HADIR
@@ -2194,7 +3118,7 @@
         const m = databaseMurid.find(x => x.uid === uid);
         document.getElementById('slUid').value = m.uid;
         document.getElementById('slNamaMurid').innerText = m.nama;
-        document.getElementById('slKelasMurid').innerText = `Tahun ${m.tahun} ${m.namaKelas}`;
+        document.getElementById('slKelasMurid').innerText = formatKedudukanMurid(m);
         document.getElementById('formSalahLaku').style.display = 'flex';
     }
     function tutupFormSalahLaku() { document.getElementById('formSalahLaku').style.display = 'none'; }
@@ -2235,7 +3159,7 @@
         document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
         document.getElementById('menuFolder').style.display = 'none';
         document.getElementById('senaraiView').style.display = 'block';
-        document.getElementById('labelKelas').innerText = `TAHUN ${tahun} ${kelas}`;
+        document.getElementById('labelKelas').innerText = formatLokasiMurid(tahun, kelas).toUpperCase();
         renderMurid();
     }
 
@@ -2276,6 +3200,7 @@
                         <div class="ranking-number${rankClass}">${index + 1}</div>
                         <div style="min-width:0;">
                             <b style="display:block;word-break:break-word;">${escapeHtml(m.nama)}</b>
+                            ${htmlLencanaTertinggi(m.markah, 34)}<br>
                             <small style="color:var(--gray-600)">UID: ${escapeHtml(m.uid)}</small><br>
                             <span class="badge-bacaan ${j==='ALQURAN'?'badge-quran':'badge-iqra'}">${jilid} (M/S ${ms})</span>
                         </div>
@@ -2323,7 +3248,7 @@
         curTahun = tahun;
         curKelas = kelas;
         input.disabled = false;
-        status.innerText = `Carian dihadkan kepada Tahun ${tahun} ${kelas}.`;
+        status.innerText = `Carian dihadkan kepada ${formatLokasiMurid(tahun, kelas)}.`;
         logikCarian('');
     }
 
@@ -2345,7 +3270,7 @@
         document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
         document.getElementById('menuFolder').style.display = 'none';
         document.getElementById('senaraiView').style.display = 'block';
-        document.getElementById('labelKelas').innerText = `CARIAN: TAHUN ${tahun} ${kelas}`;
+        document.getElementById('labelKelas').innerText = `CARIAN: ${formatLokasiMurid(tahun, kelas).toUpperCase()}`;
 
         const q = String(val || '').toUpperCase().trim();
         let list = databaseMurid.filter(m =>
@@ -2360,7 +3285,7 @@
         );
 
         container.innerHTML = `
-            <div class="merit-sort-note">🔎 Carian hanya dalam <b>Tahun ${tahun} ${kelas}</b>. Senarai kekal mengikut merit tertinggi.</div>
+            <div class="merit-sort-note">🔎 Carian hanya dalam <b>${escapeHtml(formatLokasiMurid(tahun, kelas))}</b>. Senarai kekal mengikut merit tertinggi.</div>
         `;
 
         if (!list.length) {
@@ -2380,6 +3305,7 @@
                         <div class="ranking-number">${index + 1}</div>
                         <div>
                             <b>${escapeHtml(m.nama)}</b><br>
+                            ${htmlLencanaTertinggi(m.markah, 34)}<br>
                             <span class="badge-bacaan ${j==='ALQURAN'?'badge-quran':'badge-iqra'}">${jilid} (M/S ${ms})</span>
                         </div>
                     </div>
@@ -2412,18 +3338,102 @@
         target.innerHTML = "";
 
         if(jenis === 'merit') {
-            subTajuk.innerText = `LAPORAN MARKAH MERIT SEMASA (${thn === 'ALL' ? 'SEMUA TAHUN' : 'TAHUN '+thn} ${kls === 'ALL' ? '' : kls})`;
-            let senarai = databaseMurid.filter(m => scarcityCheck(m, thn, kls));
-            senarai.sort((a,b) => (b.markah||0) - (a.markah||0));
+            const tempoh = `${thnBln}-${bln}`;
+            const bilHari = new Date(Number(thnBln), Number(bln), 0).getDate();
+            const tarikhAkhir = `${tempoh}-${String(bilHari).padStart(2, '0')}`;
+            subTajuk.innerText = `ARKIB MERIT BULAN ${namaBulan.toUpperCase()} ${thnBln} (${thn === 'ALL' ? 'SEMUA TAHUN' : 'TAHUN '+thn} ${kls === 'ALL' ? '' : kls})`;
+            target.innerHTML = '<p>Memuatkan arkib merit...</p>';
 
-            let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>KELAS</th><th>MARKAH MERIT</th></tr></thead><tbody>`;
+            const logSnap = await db.ref('logMerit').once('value');
+            const semuaLog = Object.entries(logSnap.val() || {}).map(([id, r]) => ({ id, ...r }));
+            const rekodBulan = semuaLog
+                .filter(r => String(r.tarikh || '').startsWith(tempoh))
+                .filter(r => (thn === 'ALL' || String(r.tahun) === String(thn)) && (kls === 'ALL' || String(r.kelas || '').toUpperCase() === String(kls).toUpperCase()))
+                .sort((a, b) => String(a.tarikh).localeCompare(String(b.tarikh)) || Number(a.timestamp || 0) - Number(b.timestamp || 0) || String(a.id).localeCompare(String(b.id)));
+
+            // Rekonstruksi markah hujung bulan: markah semasa ditolak/ditambah semula
+            // dengan semua transaksi yang berlaku selepas tarikh akhir bulan dipilih.
+            const promosiSnap = await db.ref('logNaikKelas').once('value');
+            const semuaPromosi = Object.values(promosiSnap.val() || {});
+            const senaraiHujungBulan = databaseMurid.map(m => {
+                if (m.tarikhDaftar && String(m.tarikhDaftar) > tarikhAkhir) return null;
+                let tahunAsal = String(m.tahun || '-');
+                let kelasAsal = String(m.namaKelas || '-').toUpperCase();
+                const promosiKemudian = semuaPromosi
+                    .filter(p => p.uid === m.uid && String(p.tarikh || '') > tarikhAkhir)
+                    .sort((a, b) => String(b.tarikh).localeCompare(String(a.tarikh)));
+                promosiKemudian.forEach(p => {
+                    if (tahunAsal === String(p.tahunBaharu) && kelasAsal === String(p.kelasBaharu).toUpperCase()) {
+                        tahunAsal = String(p.tahunAsal);
+                        kelasAsal = String(p.kelasAsal).toUpperCase();
+                    }
+                });
+                if ((thn !== 'ALL' && tahunAsal !== String(thn)) || (kls !== 'ALL' && kelasAsal !== String(kls).toUpperCase())) return null;
+                const perubahanSelepas = semuaLog
+                    .filter(r => r.uid === m.uid && String(r.tarikh || '') > tarikhAkhir)
+                    .reduce((jumlah, r) => jumlah + Number(r.perubahan || 0), 0);
+                return {
+                    uid: m.uid, nama: m.nama, tahun: tahunAsal, kelas: kelasAsal,
+                    markahHujungBulan: Number(m.markah || 0) - perubahanSelepas
+                };
+            }).filter(Boolean).sort((a, b) => Number(a.tahun) - Number(b.tahun) || a.kelas.localeCompare(b.kelas) || String(a.nama).localeCompare(String(b.nama), 'ms'));
+
+            const rowsHujungBulan = senaraiHujungBulan.map((m, i) =>
+                `<tr><td>${i + 1}</td><td><b>${escapeHtml(m.nama)}</b></td><td>${escapeHtml(formatLokasiMurid(m.tahun, m.kelas))}</td><td><b>${m.markahHujungBulan}</b></td></tr>`
+            ).join('');
+
+            const ringkasanMurid = {};
+            let jumlahTambah = 0, jumlahTolak = 0;
+            rekodBulan.forEach(r => {
+                const key = r.uid || `${r.nama}|${r.kelas}`;
+                if (!ringkasanMurid[key]) ringkasanMurid[key] = {
+                    nama: r.nama || 'Tidak diketahui', tahun: r.tahun || '-', kelas: r.kelas || '-',
+                    transaksi: 0, tambah: 0, tolak: 0, bersih: 0, markahAkhirRekod: Number(r.selepas || 0)
+                };
+                const item = ringkasanMurid[key];
+                const perubahan = Number(r.perubahan || 0);
+                item.transaksi++;
+                item.bersih += perubahan;
+                item.markahAkhirRekod = Number(r.selepas ?? item.markahAkhirRekod);
+                if (perubahan > 0) { item.tambah += perubahan; jumlahTambah += perubahan; }
+                if (perubahan < 0) { item.tolak += Math.abs(perubahan); jumlahTolak += Math.abs(perubahan); }
+            });
+
+            const ringkasanRows = Object.values(ringkasanMurid).sort((a, b) => a.nama.localeCompare(b.nama, 'ms'))
+                .map((r, i) => `<tr><td>${i + 1}</td><td><b>${escapeHtml(r.nama)}</b></td><td>${escapeHtml(formatLokasiMurid(r.tahun, r.kelas))}</td><td>${r.transaksi}</td><td style="color:#047857">+${r.tambah}</td><td style="color:#b91c1c">-${r.tolak}</td><td><b>${r.bersih >= 0 ? '+' : ''}${r.bersih}</b></td><td>${r.markahAkhirRekod}</td></tr>`).join('');
+
+            const transaksiRows = rekodBulan.map((r, i) => {
+                const perubahan = Number(r.perubahan || 0);
+                const warna = perubahan >= 0 ? '#047857' : '#b91c1c';
+                return `<tr><td>${i + 1}</td><td>${escapeHtml(r.tarikh || '-')}</td><td><b>${escapeHtml(r.nama || '-')}</b></td><td>${escapeHtml(formatLokasiMurid(r.tahun, r.kelas))}</td><td>${escapeHtml(r.guruNama || 'PENTADBIR SISTEM')}</td><td>${escapeHtml(r.kaedah || '-')}</td><td>${Number(r.sebelum || 0)}</td><td style="color:${warna};font-weight:800">${perubahan > 0 ? '+' : ''}${perubahan}</td><td>${Number(r.selepas || 0)}</td></tr>`;
+            }).join('');
+
+            target.innerHTML = `
+                <h4>MARKAH MERIT PADA HUJUNG BULAN ${namaBulan.toUpperCase()} ${thnBln}</h4>
+                <table class="print-table"><thead><tr><th>Bil</th><th>Nama Murid</th><th>Kelas Pada Bulan Dipilih</th><th>Markah Hujung Bulan</th></tr></thead><tbody>${rowsHujungBulan || '<tr><td colspan="4" style="text-align:center">Tiada data murid untuk pilihan ini.</td></tr>'}</tbody></table>
+                <h4 style="margin-top:24px;">RINGKASAN TRANSAKSI MERIT BULANAN</h4>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                    <div class="murid-item" style="flex:1;text-align:center;"><b style="font-size:1.25rem">${rekodBulan.length}</b><br><small>Transaksi</small></div>
+                    <div class="murid-item" style="flex:1;text-align:center;"><b style="font-size:1.25rem;color:#047857">+${jumlahTambah}</b><br><small>Merit Ditambah</small></div>
+                    <div class="murid-item" style="flex:1;text-align:center;"><b style="font-size:1.25rem;color:#b91c1c">-${jumlahTolak}</b><br><small>Merit Ditolak</small></div>
+                </div>
+                <table class="print-table"><thead><tr><th>Bil</th><th>Nama Murid</th><th>Kelas</th><th>Transaksi</th><th>Ditambah</th><th>Ditolak</th><th>Perubahan Bersih</th><th>Markah Selepas Transaksi Terakhir Bulan Ini</th></tr></thead><tbody>${ringkasanRows || '<tr><td colspan="8" style="text-align:center">Tiada transaksi merit pada bulan ini.</td></tr>'}</tbody></table>
+                <h4 style="margin-top:24px;">BUTIRAN AUDIT SETIAP TRANSAKSI</h4>
+                <table class="print-table"><thead><tr><th>Bil</th><th>Tarikh</th><th>Nama Murid</th><th>Kelas Pada Tarikh Rekod</th><th>Guru / Pentadbir</th><th>Kaedah</th><th>Sebelum</th><th>Perubahan</th><th>Selepas</th></tr></thead><tbody>${transaksiRows || '<tr><td colspan="9" style="text-align:center">Tiada transaksi untuk bulan ini.</td></tr>'}</tbody></table>
+                <p style="font-size:.72rem;margin-top:12px;"><b>Nota arkib:</b> Markah hujung bulan dikira semula berdasarkan log transaksi bertarikh selepas bulan yang dipilih. Ketepatan rekonstruksi bergantung pada semua perubahan markah direkodkan melalui sistem; kemaskini manual terus pada pangkalan data tanpa log tidak dapat dipulihkan.</p>`;
+        } else if(jenis === 'meritSemasa') {
+            subTajuk.innerText = `LAPORAN MARKAH MERIT TERKINI (${thn === 'ALL' ? 'SEMUA ALIRAN' : labelTahapMurid(thn).toUpperCase()} ${kls === 'ALL' ? '' : kls})`;
+            let senarai = databaseMurid.filter(m => scarcityCheck(m, thn, kls));
+            senarai.sort((a,b) => (Number(b.markah)||0) - (Number(a.markah)||0));
+
+            let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>KELAS SEMASA</th><th>MARKAH MERIT TERKINI</th></tr></thead><tbody>`;
             senarai.forEach((m, idx) => {
-                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>TAHUN ${m.tahun} ${escapeHtml(m.namaKelas)}</td><td><b>${m.markah||0}</b></td></tr>`;
+                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</td><td><b>${Number(m.markah||0)}</b></td></tr>`;
             });
             html += `</tbody></table>`;
             target.innerHTML = html;
         } else if (jenis === 'bacaan') {
-            subTajuk.innerText = `LAPORAN REKOD BACAAN IQRA' & AL-QURAN MURID (${thn === 'ALL' ? 'SEMUA TAHUN' : 'TAHUN '+thn} ${kls === 'ALL' ? '' : kls})`;
+            subTajuk.innerText = `LAPORAN REKOD BACAAN IQRA' & AL-QURAN MURID (${thn === 'ALL' ? 'SEMUA ALIRAN' : labelTahapMurid(thn).toUpperCase()} ${kls === 'ALL' ? '' : kls})`;
             let senarai = databaseMurid.filter(m => scarcityCheck(m, thn, kls));
             senarai.sort((a,b) => a.nama.localeCompare(b.nama));
 
@@ -2433,7 +3443,7 @@
                 const j = rb.jenisBacaan || 'IQRA';
                 const jilid = (j === 'ALQURAN') ? 'AL-QURAN' : `IQRA' ${rb.jilidIqra || '1'}`;
                 const ms = rb.mukaSurat || '1';
-                html += `<tr><td>${idx+1}</td><td><b>${escapeHtml(m.nama)}</b></td><td>TAHUN ${m.tahun} ${escapeHtml(m.namaKelas)}</td><td><b>${jilid}</b></td><td><center>M/S ${ms}</center></td></tr>`;
+                html += `<tr><td>${idx+1}</td><td><b>${escapeHtml(m.nama)}</b></td><td>${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</td><td><b>${jilid}</b></td><td><center>M/S ${ms}</center></td></tr>`;
             });
             html += `</tbody></table>`;
             target.innerHTML = html;
@@ -2446,7 +3456,7 @@
             
             let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>TAHUN/KELAS</th></tr></thead><tbody>`;
             senarai.forEach((m, idx) => {
-                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>TAHUN ${m.tahun} ${escapeHtml(m.namaKelas)}</td></tr>`;
+                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</td></tr>`;
             });
             html += `</tbody></table>`;
             target.innerHTML = html;
@@ -2457,7 +3467,7 @@
 
             let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>TAHUN/KELAS</th></tr></thead><tbody>`;
             senarai.forEach((m, idx) => {
-                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>TAHUN ${m.tahun} ${escapeHtml(m.namaKelas)}</td></tr>`;
+                html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</td></tr>`;
             });
             html += `</tbody></table>`;
             target.innerHTML = html;
@@ -2466,9 +3476,12 @@
             let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>KELAS</th><th>KESALAHAN</th><th>TARIKH</th></tr></thead><tbody>`;
             let count = 0;
             databaseSalahLaku.forEach(r => {
-                if(r.tarikh && r.tarikh.startsWith(`${thnBln}-${bln}`)) {
+                const padanTarikh = r.tarikh && r.tarikh.startsWith(`${thnBln}-${bln}`);
+                const padanTahun = thn === 'ALL' || String(r.tahun) === String(thn);
+                const padanKelas = kls === 'ALL' || String(r.kelas || '').toUpperCase() === String(kls).toUpperCase();
+                if(padanTarikh && padanTahun && padanKelas) {
                     count++;
-                    html += `<tr><td>${count}</td><td>${escapeHtml(r.nama)}</td><td>TAHUN ${r.tahun} ${escapeHtml(r.kelas)}</td><td>${escapeHtml(r.kesalahan)}</td><td>${r.tarikh}</td></tr>`;
+                    html += `<tr><td>${count}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(formatLokasiMurid(r.tahun, r.kelas).toUpperCase())}</td><td>${escapeHtml(r.kesalahan)}</td><td>${r.tarikh}</td></tr>`;
                 }
             });
             html += `</tbody></table>`;
@@ -2481,17 +3494,36 @@
 
     function binaGridKelas() {
         const grid = document.getElementById('gridKelas');
+        if(!grid) return;
         grid.innerHTML = "";
         for(let t=1; t<=6; t++) {
-            ['DELIMA', 'ZAMRUD'].forEach(k => {
+            senaraiKelasSekolah.forEach(k => {
                 const btn = document.createElement('div');
                 btn.className = 'card-btn';
-                btn.innerText = `${t} ${k}`;
-                btn.onclick = () => bukaSenaraiKelas(t, k);
+                btn.innerText = `Tahun ${t} ${k}`;
+                btn.onclick = () => bukaSenaraiKelas(String(t), k);
                 grid.appendChild(btn);
             });
         }
+        SENARAI_ALIRAN_KHAS.forEach(x => {
+            const btn = document.createElement('div');
+            btn.className = 'card-btn';
+            btn.innerText = x.label;
+            btn.onclick = () => bukaSenaraiKelas(x.value, x.value);
+            grid.appendChild(btn);
+        });
     }
+
+    // Bina pilihan asas serta aliran khas sebaik halaman dimuatkan.
+    // Apabila Firebase selesai membaca konfigurasi dan data murid, senarai
+    // ini akan disegerakkan semula secara realtime.
+    kemaskiniPilihanKelasSemuaModul();
+
+    // Senarai kelas tambahan disegerakkan secara realtime.
+    db.ref('konfigurasiKelas').on('value', snap => {
+        konfigurasiKelasFirebase = snap.val() || {};
+        kemaskiniPilihanKelasSemuaModul();
+    });
 
     // --- PENYAMBUNGAN UTAMA DATA REALTIME ---
     db.ref('pelajar').on('value', snap => {
@@ -2502,6 +3534,9 @@
                 databaseMurid.push({ uid: id, ...data[id] });
             }
         }
+        // Kelas lama yang wujud pada data murid turut dimasukkan supaya tidak
+        // hilang daripada pilihan walaupun tiada rekod konfigurasi khusus.
+        kemaskiniPilihanKelasSemuaModul();
         if(document.getElementById('senaraiView').style.display === 'block' && curTahun && curKelas) {
             const searchInput = document.getElementById('cariUtama');
             const searchClass = document.getElementById('cariKelasUtama')?.value || '';
@@ -2513,6 +3548,9 @@
         }
         if(document.getElementById('bacaanView').style.display === 'block') {
             renderSenaraiBacaan();
+        }
+        if(document.getElementById('naikKelasView').style.display === 'block') {
+            kemaskiniInfoNaikKelas();
         }
     });
 
@@ -2540,6 +3578,9 @@
     // Inisialisasi Aplikasi
     binaGridKelas();
     binaGridKelasKR();
+    kemaskiniPilihanKelasSemuaModul();
+    document.getElementById('naikKelasTahun')?.addEventListener('change', kemaskiniInfoNaikKelas);
+    document.getElementById('naikKelasNama')?.addEventListener('change', kemaskiniInfoNaikKelas);
     muatKonfigurasiAkses();
 </script>
 </body>
