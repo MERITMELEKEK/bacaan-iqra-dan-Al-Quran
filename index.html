@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistem Pintar SK Melekek v26.4 • Statistik Tahunan, Ranking Guru & Lencana Murid</title>
+    <title>Sistem Pintar SK Melekek v26.5 • Dashboard Tersusun & Kawalan Menu</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -272,6 +272,22 @@
         .card-btn:active {
             transform: scale(0.96);
             box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+
+        /* Susunan kelas pada dashboard utama */
+        #gridKelas .kelas-prasekolah {
+            grid-column: 1 / -1;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+        }
+        #gridKelas .kelas-ppki {
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            color: #6d28d9;
+        }
+        #gridKelas .kelas-arus-perdana {
+            min-height: 72px;
         }
 
         .card-full { 
@@ -614,7 +630,7 @@
 
 <div class="top-bar">
     <h2>SK MELEKEK</h2>
-    <p>Sistem Pengurusan Pintar v26.4 • Statistik Tahunan, Ranking Guru & Lencana Merit</p>
+    <p>Sistem Pengurusan Pintar v26.5 • Dashboard Tersusun & Kawalan Menu</p>
     <div id="guruNameBanner" style="display:none; margin:16px auto 0; max-width:520px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); border-radius:16px; padding:10px 14px; font-size:.82rem; font-weight:800; backdrop-filter:blur(4px);">
         👨‍🏫 <span id="guruNameText">Guru</span> <span style="opacity:.75;">• Pautan Peribadi</span>
     </div>
@@ -657,7 +673,7 @@
             <div class="card-btn btn-teal" onclick="bukaBacaan()">
                 <span style="font-size: 1.4rem;">📖</span> <span>REKOD BACAAN</span>
             </div>
-            <div class="card-btn btn-blue" onclick="bukaKerjaRumah()">
+            <div id="btnMenuKerjaRumah" class="card-btn btn-blue" onclick="bukaKerjaRumah()">
                 <span style="font-size: 1.4rem;">📚</span> <span>KERJA RUMAH</span>
             </div>
             <div class="card-btn btn-green" onclick="bukaKehadiran()">
@@ -702,6 +718,9 @@
             <div class="card-btn card-full" style="background:#ecfdf5; border:2px dashed #86efac; color:#047857; margin-top:10px;" onclick="bukaPengurusanKelas()">
                 <span>🏫</span> <span>PENGURUSAN KELAS & REKOD TANPA KELAS</span>
             </div>
+            <div class="card-btn card-full" style="background:#f5f3ff; border:2px dashed #c4b5fd; color:#6d28d9; margin-top:10px;" onclick="bukaTetapanPaparanMenu()">
+                <span>⚙️</span> <span>TETAPAN PAPARAN MENU GURU</span>
+            </div>
         </div>
     </div>
 
@@ -739,6 +758,25 @@
             </p>
         </div>
         <div id="naikKelasStatus"></div>
+    </div>
+
+    <!-- ==================== TETAPAN PAPARAN MENU GURU ==================== -->
+    <div id="tetapanSistemView" class="view-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; gap:10px;">
+            <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="kembali()">⬅️</button>
+            <h3 style="margin:0; color:#6d28d9;">TETAPAN PAPARAN MENU GURU</h3>
+        </div>
+        <div style="background:#fff; padding:18px; border-radius:22px; border:1px solid #ddd6fe; margin-bottom:16px;">
+            <h4 style="margin:0 0 8px; color:#6d28d9;">📚 MENU KERJA RUMAH</h4>
+            <p style="font-size:.8rem; color:var(--gray-600); line-height:1.6; margin:0 0 14px;">
+                Aktifkan pilihan ini untuk memaparkan menu Kerja Rumah pada dashboard semua guru. Jika dinyahaktifkan, menu Kerja Rumah disembunyikan daripada dashboard guru dan guru tidak boleh membuka modul tersebut melalui pautan terus. Pentadbir masih boleh melihat dan mengurus modul ini.
+            </p>
+            <label for="tetapanPaparanKerjaRumah" style="display:flex; align-items:center; gap:12px; padding:14px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; cursor:pointer;">
+                <input type="checkbox" id="tetapanPaparanKerjaRumah" onchange="simpanPaparanMenuKerjaRumah(this)" style="width:22px; height:22px; accent-color:#6d28d9;">
+                <span style="font-weight:800; color:var(--gray-800);">PAPARKAN MENU KERJA RUMAH DALAM DASHBOARD GURU</span>
+            </label>
+            <div id="statusPaparanKerjaRumah" aria-live="polite" style="font-size:.76rem; line-height:1.5; color:var(--gray-600); margin-top:12px;">Memuatkan tetapan...</div>
+        </div>
     </div>
 
     <!-- ==================== PENGURUSAN KELAS & PEMBERSIHAN REKOD ==================== -->
@@ -1136,6 +1174,9 @@
     }
     let databaseSalahLaku = [];
     let databaseKerjaRumah = {};
+    // Tetapan global yang dikawal pentadbir; menu kerja rumah tidak dipaparkan
+    // kepada guru sehingga pentadbir mengaktifkannya.
+    let paparanMenuKerjaRumahAktif = false;
     let curTahun, curKelas, globalScanUid;
     let curKrTahun = null, curKrKelas = null;
     let nfcReaderInstance = null;
@@ -1448,7 +1489,84 @@
             document.getElementById('adminGuruMenu').style.display = 'block';
             document.getElementById('adminResetPukalBox').style.display = 'block';
         }
+        kemaskiniPaparanMenuKerjaRumah();
         renderSenaraiGuru();
+    }
+
+    function kemaskiniPaparanMenuKerjaRumah() {
+        const butangMenu = document.getElementById('btnMenuKerjaRumah');
+        const suis = document.getElementById('tetapanPaparanKerjaRumah');
+        const status = document.getElementById('statusPaparanKerjaRumah');
+        // Pentadbir sentiasa boleh membuka modul untuk mengurus kandungannya.
+        // Tetapan ini mengawal paparan dan akses guru sahaja.
+        if (butangMenu) {
+            butangMenu.style.display = (currentGuru && !paparanMenuKerjaRumahAktif) ? 'none' : '';
+        }
+        if (suis) suis.checked = !!paparanMenuKerjaRumahAktif;
+        if (status) {
+            status.textContent = paparanMenuKerjaRumahAktif
+                ? '✅ Aktif — menu Kerja Rumah dipaparkan pada dashboard guru.'
+                : '⛔ Tidak aktif — menu Kerja Rumah disembunyikan daripada dashboard guru.';
+            status.style.color = paparanMenuKerjaRumahAktif ? '#047857' : '#b91c1c';
+        }
+        // Jika pentadbir menyahaktifkan modul ketika guru sedang berada di
+        // paparan Kerja Rumah, keluarkan guru terus ke dashboard utama.
+        if (currentGuru && !paparanMenuKerjaRumahAktif) {
+            const paparanKR = document.getElementById('kerjaRumahView');
+            if (paparanKR && paparanKR.style.display === 'block') kembali();
+        }
+    }
+
+    function mulaDengarTetapanPaparanMenu() {
+        db.ref('tetapanSistem/paparanMenuKerjaRumah').on('value', snap => {
+            // Jika belum pernah ditetapkan, kekalkan nilai lalai (tidak aktif).
+            paparanMenuKerjaRumahAktif = snap.exists() ? snap.val() === true : false;
+            kemaskiniPaparanMenuKerjaRumah();
+        }, error => {
+            console.error('Gagal membaca tetapan paparan menu kerja rumah:', error);
+            kemaskiniPaparanMenuKerjaRumah();
+            const status = document.getElementById('statusPaparanKerjaRumah');
+            if (status) {
+                status.textContent = '⚠️ Tetapan tidak dapat dibaca daripada Firebase. Menu guru kekal tersembunyi sehingga tetapan dapat disahkan; semak kebenaran baca Firebase.';
+                status.style.color = '#b45309';
+            }
+        });
+    }
+
+    async function simpanPaparanMenuKerjaRumah(suis) {
+        if (currentGuru) {
+            if (suis) suis.checked = !!paparanMenuKerjaRumahAktif;
+            return alert('Hanya pentadbir boleh mengubah tetapan paparan menu.');
+        }
+        const nilaiAsal = paparanMenuKerjaRumahAktif;
+        const nilaiBaharu = !!(suis && suis.checked);
+        if (suis) suis.disabled = true;
+        const status = document.getElementById('statusPaparanKerjaRumah');
+        if (status) status.textContent = 'Menyimpan tetapan ke Firebase...';
+        try {
+            await db.ref('tetapanSistem/paparanMenuKerjaRumah').set(nilaiBaharu);
+            paparanMenuKerjaRumahAktif = nilaiBaharu;
+            kemaskiniPaparanMenuKerjaRumah();
+        } catch (error) {
+            paparanMenuKerjaRumahAktif = nilaiAsal;
+            kemaskiniPaparanMenuKerjaRumah();
+            console.error('Gagal menyimpan tetapan paparan menu:', error);
+            alert(`Tetapan tidak berjaya disimpan.
+
+Punca: ${mesejRalatFirebase(error)}
+
+Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMenuKerjaRumah.`);
+        } finally {
+            if (suis) suis.disabled = false;
+        }
+    }
+
+    function bukaTetapanPaparanMenu() {
+        if (currentGuru) return alert('Tetapan ini hanya tersedia untuk pentadbir.');
+        document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
+        document.getElementById('menuFolder').style.display = 'none';
+        document.getElementById('tetapanSistemView').style.display = 'block';
+        kemaskiniPaparanMenuKerjaRumah();
     }
 
     function getActorName(){ return currentGuru ? currentGuru.nama : 'PENTADBIR SISTEM'; }
@@ -2357,16 +2475,20 @@
             binaPilihanSelect(naik, pilihan, lama);
         }
 
-        // Carian utama: Tahun 1-6 x semua kelas arus perdana, diikuti
-        // tiga pilihan aliran khas yang berdiri sendiri.
+        // Carian utama menggunakan label ringkas (contoh: 1 ZAMRUD).
+        // Susunan khas: kelas arus perdana dahulu, PPKI 1 dan PPKI 2
+        // bersebelahan, kemudian Prasekolah pada kedudukan terakhir.
         const carian = document.getElementById('cariKelasUtama');
         if (carian) {
             const pilihanLama = carian.value;
-            const pilihan = [{ value: '', label: '-- Pilih Tahun / Aliran & Kelas --' }];
+            const pilihan = [{ value: '', label: '-- Pilih Kelas --' }];
+            const kelasSusun = susunanKelasDashboard();
             for (let tahun = 1; tahun <= 6; tahun++) {
-                senaraiKelasSekolah.forEach(nama => pilihan.push({ value: `${tahun}|${nama}`, label: `Tahun ${tahun} ${nama}` }));
+                kelasSusun.forEach(nama => pilihan.push({ value: `${tahun}|${nama}`, label: `${tahun} ${nama}` }));
             }
-            SENARAI_ALIRAN_KHAS.forEach(x => pilihan.push({ value: `${x.value}|${x.value}`, label: x.label }));
+            pilihan.push({ value: 'PPKI 1|PPKI 1', label: 'PPKI 1' });
+            pilihan.push({ value: 'PPKI 2|PPKI 2', label: 'PPKI 2' });
+            pilihan.push({ value: 'PRASEKOLAH|PRASEKOLAH', label: 'PRASEKOLAH' });
             binaPilihanSelect(carian, pilihan, pilihanLama);
         }
         binaGridKelas();
@@ -2863,6 +2985,9 @@
     }
 
     function bukaKerjaRumah() {
+        if (currentGuru && !paparanMenuKerjaRumahAktif) {
+            return alert('Modul Kerja Rumah sedang dinyahaktifkan oleh pentadbir sekolah.');
+        }
         document.querySelectorAll('.view-section').forEach(v => v.style.display = 'none');
         document.getElementById('menuFolder').style.display = 'none';
         document.getElementById('kerjaRumahView').style.display = 'block';
@@ -3492,26 +3617,39 @@
         setTimeout(() => { window.print(); }, 500);
     }
 
+    function susunanKelasDashboard() {
+        const kelas = Array.from(new Set((senaraiKelasSekolah || []).map(x => String(x).trim().toUpperCase()).filter(Boolean)));
+        const keutamaan = ['ZAMRUD', 'DELIMA'];
+        return [
+            ...keutamaan.filter(x => kelas.includes(x)),
+            ...kelas.filter(x => !keutamaan.includes(x)).sort((a, b) => a.localeCompare(b, 'ms'))
+        ];
+    }
+
     function binaGridKelas() {
         const grid = document.getElementById('gridKelas');
         if(!grid) return;
         grid.innerHTML = "";
-        for(let t=1; t<=6; t++) {
-            senaraiKelasSekolah.forEach(k => {
-                const btn = document.createElement('div');
-                btn.className = 'card-btn';
-                btn.innerText = `Tahun ${t} ${k}`;
-                btn.onclick = () => bukaSenaraiKelas(String(t), k);
-                grid.appendChild(btn);
-            });
-        }
-        SENARAI_ALIRAN_KHAS.forEach(x => {
+        const ciptaButangKelas = (label, tahun, kelas, classTambahan = '') => {
             const btn = document.createElement('div');
-            btn.className = 'card-btn';
-            btn.innerText = x.label;
-            btn.onclick = () => bukaSenaraiKelas(x.value, x.value);
+            btn.className = `card-btn ${classTambahan}`.trim();
+            btn.innerText = label;
+            btn.onclick = () => bukaSenaraiKelas(String(tahun), kelas);
             grid.appendChild(btn);
-        });
+        };
+
+        // Kelas arus perdana: 1 ZAMRUD, 1 DELIMA dan seterusnya.
+        const kelasSusun = susunanKelasDashboard();
+        for(let t=1; t<=6; t++) {
+            kelasSusun.forEach(k => ciptaButangKelas(`${t} ${k}`, String(t), k, 'kelas-arus-perdana'));
+        }
+
+        // PPKI diletakkan bersebelahan dalam grid dua lajur.
+        ciptaButangKelas('PPKI 1', 'PPKI 1', 'PPKI 1', 'kelas-ppki');
+        ciptaButangKelas('PPKI 2', 'PPKI 2', 'PPKI 2', 'kelas-ppki');
+
+        // Prasekolah diletakkan paling bawah dan memenuhi satu baris.
+        ciptaButangKelas('PRASEKOLAH', 'PRASEKOLAH', 'PRASEKOLAH', 'kelas-prasekolah');
     }
 
     // Bina pilihan asas serta aliran khas sebaik halaman dimuatkan.
@@ -3574,6 +3712,9 @@
             renderKerjaRumah();
         }
     });
+
+    // Tetapan paparan Kerja Rumah disegerakkan untuk semua pautan guru.
+    mulaDengarTetapanPaparanMenu();
 
     // Inisialisasi Aplikasi
     binaGridKelas();
