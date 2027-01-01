@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistem Pintar SK Melekek v26.5 • Dashboard Tersusun & Kawalan Menu</title>
+    <title>Sistem Pintar SK Melekek v26.7 • Senarai RMT Mengikut Kelas</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -630,7 +630,7 @@
 
 <div class="top-bar">
     <h2>SK MELEKEK</h2>
-    <p>Sistem Pengurusan Pintar v26.5 • Dashboard Tersusun & Kawalan Menu</p>
+    <p>Sistem Pengurusan Pintar v26.7 • Senarai RMT Mengikut Kelas</p>
     <div id="guruNameBanner" style="display:none; margin:16px auto 0; max-width:520px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); border-radius:16px; padding:10px 14px; font-size:.82rem; font-weight:800; backdrop-filter:blur(4px);">
         👨‍🏫 <span id="guruNameText">Guru</span> <span style="opacity:.75;">• Pautan Peribadi</span>
     </div>
@@ -891,11 +891,25 @@
 
     <div id="rmtView" class="view-section">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-            <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="kembali()">⬅️</button>
+            <button class="btn-aksi" style="background:var(--dark); max-width:50px; padding:10px;" onclick="hentiSemuaImbasanRMT(); kembali();">⬅️</button>
             <h3 style="margin:0;">PENERIMA RMT</h3>
         </div>
-        <div id="statRMT" style="background:var(--rmt); color:white; padding:20px; border-radius:20px; margin-bottom:15px; text-align:center;">Sila tunggu...</div>
+        <div id="statRMT" style="background:var(--rmt); color:white; padding:20px; border-radius:20px; margin-bottom:12px; text-align:center;">Sila tunggu...</div>
         <input type="date" id="tarikhRMT" onchange="renderRMT()">
+
+        <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:18px; padding:14px; margin:12px 0 15px;">
+            <h4 style="margin:0 0 6px; color:#9a3412;">🍲 PENGESAHAN PENGAMBILAN MAKANAN RMT</h4>
+            <p style="font-size:.78rem; color:#7c2d12; margin:0 0 12px; line-height:1.45;">Kehadiran RMT kekal mengikut kehadiran sekolah seperti biasa. Gunakan pengesahan ini hanya apabila murid benar-benar mengambil makanan.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button class="btn-aksi" style="background:#7c3aed;" onclick="mulaImbasNfcRMT()">📡 IMBAS NFC</button>
+                <button class="btn-aksi" style="background:#0f766e;" onclick="mulaImbasQrRMT()">📷 IMBAS QR</button>
+            </div>
+            <button id="btnHentiImbasRMT" class="btn-aksi" style="display:none; background:#64748b; width:100%; margin-top:8px;" onclick="hentiSemuaImbasanRMT()">HENTI IMBASAN</button>
+            <div id="statusImbasRMT" role="status" aria-live="polite" style="font-size:.78rem; color:#475569; margin-top:10px;">Pilih NFC atau QR untuk mengesahkan pengambilan makanan.</div>
+            <div id="qrReaderRMT" style="display:none; width:100%; max-width:420px; margin:12px auto 0; background:#fff; border-radius:12px; overflow:hidden;"></div>
+        </div>
+
+        <div id="statPengesahanRMT" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:14px; border-radius:16px; margin-bottom:15px; text-align:center; font-weight:800;">Pengesahan makanan: memuatkan data...</div>
         <div id="listRMTTable"></div>
     </div>
 
@@ -1180,10 +1194,15 @@
     let curTahun, curKelas, globalScanUid;
     let curKrTahun = null, curKrKelas = null;
     let nfcReaderInstance = null;
+    let nfcScanDimulakan = false;
+    let nfcLatarBelakangAktif = false;
+    let modImbasRMTAktif = false;
     let qrScannerGuru = null;
     let qrGuruSedangMemproses = false;
     let qrScannerMeritCepat = null;
     let qrMeritCepatSedangMemproses = false;
+    let qrScannerRMT = null;
+    let qrRmtSedangMemproses = false;
 
     // ==================== GURU / AUDIT MERIT ====================
     const URL_PARAMS = new URLSearchParams(window.location.search);
@@ -1790,22 +1809,22 @@ Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMen
 
     async function mulaMeritCepat() {
         if(meritCepatAktif) return;
+        if(modImbasRMTAktif) return alert('Hentikan imbasan pengambilan RMT sebelum memulakan Merit Cepat.');
         if(!('NDEFReader' in window)) return alert('Pelayar/peranti ini tidak menyokong Web NFC. Gunakan Android + Chrome yang menyokong NFC.');
         const jumlah = parseInt(document.getElementById('jumlahMeritCepat').value,10);
         if(!jumlah || jumlah<=0) return alert('Masukkan jumlah merit yang sah.');
         try {
             if(!nfcReaderInstance) nfcReaderInstance = new NDEFReader();
-            await nfcReaderInstance.scan();
+            if(!nfcScanDimulakan) {
+                await nfcReaderInstance.scan();
+                nfcScanDimulakan = true;
+            }
             meritCepatAktif = true;
             await aktifkanWakeLock();
             const status = document.getElementById('statusMeritCepat');
             status.innerText = `📡 AKTIF — setiap kad akan ${meritCepatTanda===1?'DITAMBAH':'DITOLAK'} ${jumlah} merit.`;
             document.getElementById('btnMulaMeritCepat').innerText='✅ IMBASAN BERTERUSAN AKTIF';
-            nfcReaderInstance.onreading = async event => {
-                if(!meritCepatAktif) return;
-                const uid = (event.serialNumber||'').replace(/:/g,'').toUpperCase();
-                await prosesImbasanMeritCepat(uid, 'NFC');
-            };
+            nfcReaderInstance.onreading = urusTagNfc;
         } catch(e) {
             meritCepatAktif=false;
             alert('Gagal memulakan imbasan NFC: ' + (e.message || e));
@@ -1921,26 +1940,50 @@ Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMen
             alert("Pelayar web atau peranti anda tidak menyokong fungsi pembaca NFC.");
             return;
         }
-        if (nfcReaderInstance) {
+        if (nfcLatarBelakangAktif) {
             alert("Sesi imbasan latar belakang NFC sememangnya telah sedia aktif.");
             return;
         }
+        if (meritCepatAktif) {
+            alert("Hentikan mod Merit Cepat sebelum mengaktifkan imbasan NFC latar belakang.");
+            return;
+        }
         try {
-            nfcReaderInstance = new NDEFReader();
-            await nfcReaderInstance.scan();
+            if (!nfcReaderInstance) nfcReaderInstance = new NDEFReader();
+            if (!nfcScanDimulakan) {
+                await nfcReaderInstance.scan();
+                nfcScanDimulakan = true;
+            }
+            nfcLatarBelakangAktif = true;
+            nfcReaderInstance.onreading = urusTagNfc;
             document.getElementById('nfcStatusIndicator').style.display = 'block';
             document.getElementById('btnAktifNfc').style.background = '#10b981';
             document.getElementById('btnAktifNfc').innerHTML = "<span>✅</span> <span>NFC AKTIF SECARA LATAR BELAKANG</span>";
             alert("Antenna peranti diaktifkan! Imbas kad bila-bila masa sahaja.");
-
-            nfcReaderInstance.onreading = event => {
-                const uid = event.serialNumber.replace(/:/g, "").toUpperCase();
-                globalScanUid = uid;
-                prosesImpakKadGlobal(uid);
-            };
         } catch(e) {
-            alert("Gagal mengaktifkan penderia NFC.");
-            nfcReaderInstance = null;
+            alert("Gagal mengaktifkan penderia NFC: " + (e.message || e));
+            if (!nfcScanDimulakan) nfcReaderInstance = null;
+        }
+    }
+
+    // Satu pengendali NFC berkongsi sesi pembaca yang sama untuk mengelakkan
+    // mod RMT, Merit Cepat dan imbasan kad biasa saling mengambil alih.
+    async function urusTagNfc(event) {
+        const uid = String(event && event.serialNumber || '').replace(/:/g, '').trim().toUpperCase();
+        if (!uid) return;
+        if (modImbasRMTAktif) {
+            await prosesPengesahanAmbilRMT(uid, 'NFC');
+            return;
+        }
+        // Ketika kamera QR RMT sedang digunakan, abaikan imbasan NFC serentak.
+        if (qrScannerRMT) return;
+        if (meritCepatAktif) {
+            await prosesImbasanMeritCepat(uid, 'NFC');
+            return;
+        }
+        if (nfcLatarBelakangAktif) {
+            globalScanUid = uid;
+            prosesImpakKadGlobal(uid);
         }
     }
 
@@ -3180,6 +3223,8 @@ Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMen
         renderRMT();
     }
 
+    // Fungsi asal kehadiran RMT dikekalkan: ia masih merujuk node kehadiran
+    // sekolah yang sama, dan tidak bercampur dengan pengesahan makanan diambil.
     async function setKehadiranRMT(uid, status) {
         const tarikh = document.getElementById('tarikhRMT').value;
         if(!tarikh) return alert("Sila pilih tarikh.");
@@ -3187,40 +3232,357 @@ Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMen
         renderRMT();
     }
 
+    function normalisasiUidKadRMT(uid) {
+        return String(uid || '').replace(/:/g, '').trim().toUpperCase();
+    }
+
+    function cariMuridUidKadRMT(uid) {
+        const sasaran = normalisasiUidKadRMT(uid);
+        return databaseMurid.find(m => normalisasiUidKadRMT(m.uid) === sasaran) || null;
+    }
+
+    function formatMasaPengesahanRMT(timestamp) {
+        const masa = Number(timestamp || 0);
+        if (!masa) return '';
+        return new Intl.DateTimeFormat('ms-MY', {
+            timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short',
+            hour: '2-digit', minute: '2-digit', hour12: true
+        }).format(new Date(masa));
+    }
+
+    function paparStatusImbasRMT(teks, warna = '#475569') {
+        const status = document.getElementById('statusImbasRMT');
+        if (status) {
+            status.textContent = teks;
+            status.style.color = warna;
+        }
+    }
+
+    async function setPengesahanAmbilRMT(uid, diambil, kaedah = 'MANUAL', senyapJikaSudah = false) {
+        const tarikh = document.getElementById('tarikhRMT').value;
+        if (!tarikh) {
+            if (!senyapJikaSudah) alert('Sila pilih tarikh pengesahan RMT.');
+            return false;
+        }
+
+        const m = databaseMurid.find(x => String(x.uid) === String(uid));
+        if (!m) {
+            if (!senyapJikaSudah) alert('Rekod murid tidak ditemui dalam sistem.');
+            paparStatusImbasRMT('Kad tidak sepadan dengan mana-mana rekod murid.', '#b91c1c');
+            return false;
+        }
+        if (!(m.rmt === true || m.rmt === 'true')) {
+            if (!senyapJikaSudah) alert(`${m.nama} tidak ditandakan sebagai penerima RMT.`);
+            paparStatusImbasRMT(`${m.nama} bukan penerima RMT.`, '#b91c1c');
+            return false;
+        }
+
+        if (diambil) {
+            const snapHadir = await db.ref(`kehadiran/${tarikh}/${m.uid}`).once('value');
+            if (snapHadir.val() !== true) {
+                const mesej = `${m.nama} belum direkod HADIR ke sekolah pada ${tarikh}. Pengesahan makanan RMT tidak boleh dibuat.`;
+                if (!senyapJikaSudah) alert(mesej);
+                paparStatusImbasRMT(mesej, '#b91c1c');
+                return false;
+            }
+        } else {
+            if (!confirm(`Batalkan pengesahan pengambilan makanan RMT untuk ${m.nama} pada ${tarikh}?`)) return false;
+        }
+
+        const ref = db.ref(`pengesahanRMT/${tarikh}/${m.uid}`);
+        const logKey = ref.child('sejarah').push().key;
+        const masa = Date.now();
+        const actor = currentGuru || { token: 'ADMIN', id: 'ADMIN', nama: 'PENTADBIR SISTEM' };
+        const rekodTindakan = {
+            tindakan: diambil ? 'DISAHKAN_DIAMBIL' : 'PENGESAHAN_DIBATALKAN',
+            status: !!diambil,
+            kaedah: String(kaedah || 'MANUAL').toUpperCase(),
+            timestamp: masa,
+            tarikh,
+            uid: m.uid,
+            nama: m.nama || '',
+            tahun: m.tahun || '',
+            kelas: m.namaKelas || '',
+            disahkanOleh: actor.nama || getActorName(),
+            guruId: actor.id || 'ADMIN',
+            guruToken: actor.token || 'ADMIN'
+        };
+
+        try {
+            const keputusan = await ref.transaction(current => {
+                const data = current && typeof current === 'object' ? { ...current } : {};
+                if (diambil && data.diambil === true) return;
+                if (!diambil && data.diambil !== true) return;
+                data.diambil = !!diambil;
+                data.tarikh = tarikh;
+                data.uid = m.uid;
+                data.nama = m.nama || '';
+                data.tahun = m.tahun || '';
+                data.namaKelas = m.namaKelas || '';
+                data.kaedah = rekodTindakan.kaedah;
+                data.timestamp = masa;
+                data.disahkanOleh = rekodTindakan.disahkanOleh;
+                data.guruId = rekodTindakan.guruId;
+                data.guruToken = rekodTindakan.guruToken;
+                data.sejarah = data.sejarah && typeof data.sejarah === 'object' ? { ...data.sejarah } : {};
+                data.sejarah[logKey] = rekodTindakan;
+                return data;
+            }, undefined, false);
+
+            if (!keputusan.committed) {
+                const mesej = diambil
+                    ? `${m.nama} telah pun disahkan mengambil makanan RMT pada tarikh ini.`
+                    : `${m.nama} tiada pengesahan aktif untuk dibatalkan.`;
+                paparStatusImbasRMT(mesej, '#b45309');
+                if (!senyapJikaSudah) alert(mesej);
+                return false;
+            }
+
+            paparStatusImbasRMT(
+                diambil
+                    ? `✅ ${m.nama} (${formatKedudukanMurid(m)}) disahkan mengambil makanan melalui ${rekodTindakan.kaedah}.`
+                    : `Pengesahan pengambilan makanan untuk ${m.nama} telah dibatalkan.`,
+                diambil ? '#047857' : '#b45309'
+            );
+            await renderRMT();
+            return true;
+        } catch (error) {
+            console.error('Gagal menyimpan pengesahan makanan RMT:', error);
+            const mesej = `Pengesahan makanan RMT gagal disimpan: ${error.message || error}`;
+            paparStatusImbasRMT(mesej, '#b91c1c');
+            if (!senyapJikaSudah) alert(mesej);
+            return false;
+        }
+    }
+
+    async function prosesPengesahanAmbilRMT(uidAsal, kaedah = 'QR') {
+        const m = cariMuridUidKadRMT(uidAsal);
+        if (!m) {
+            paparStatusImbasRMT(`Kad ${normalisasiUidKadRMT(uidAsal)} tidak berdaftar.`, '#b91c1c');
+            return false;
+        }
+        return setPengesahanAmbilRMT(m.uid, true, kaedah, true);
+    }
+
+    async function mulaImbasNfcRMT() {
+        if (qrScannerRMT) await hentiImbasQrRMT();
+        if (!('NDEFReader' in window)) {
+            alert('Peranti/pelayar ini tidak menyokong Web NFC. Gunakan Android dengan Chrome yang menyokong NFC, atau gunakan imbasan QR.');
+            return;
+        }
+        if (meritCepatAktif) {
+            alert('Sila hentikan mod Merit Cepat terlebih dahulu sebelum mengimbas pengambilan RMT.');
+            return;
+        }
+        try {
+            if (!nfcReaderInstance) nfcReaderInstance = new NDEFReader();
+            if (!nfcScanDimulakan) {
+                await nfcReaderInstance.scan();
+                nfcScanDimulakan = true;
+            }
+            modImbasRMTAktif = true;
+            nfcReaderInstance.onreading = urusTagNfc;
+            document.getElementById('btnHentiImbasRMT').style.display = 'block';
+            paparStatusImbasRMT('📡 NFC aktif. Imbas kad murid semasa murid mengambil makanan RMT.', '#6d28d9');
+        } catch (error) {
+            modImbasRMTAktif = false;
+            paparStatusImbasRMT(`NFC tidak dapat dimulakan: ${error.message || error}`, '#b91c1c');
+            alert(`Gagal memulakan imbasan NFC RMT: ${error.message || error}`);
+        }
+    }
+
+    async function mulaImbasQrRMT() {
+        // Pilih satu kaedah imbasan pada satu-satu masa.
+        modImbasRMTAktif = false;
+        if (nfcReaderInstance) nfcReaderInstance.onreading = urusTagNfc;
+        if (!window.Html5Qrcode) {
+            alert('Modul imbasan QR tidak dapat dimuatkan. Semak sambungan internet dan muat semula halaman.');
+            return;
+        }
+        if (meritCepatAktif) {
+            alert('Sila hentikan mod Merit Cepat terlebih dahulu sebelum mengimbas pengambilan RMT.');
+            return;
+        }
+        const reader = document.getElementById('qrReaderRMT');
+        reader.style.display = 'block';
+        reader.innerHTML = '';
+        qrRmtSedangMemproses = false;
+        if (qrScannerRMT) {
+            try { await qrScannerRMT.stop(); } catch (e) {}
+            try { qrScannerRMT.clear(); } catch (e) {}
+            qrScannerRMT = null;
+        }
+        qrScannerRMT = new Html5Qrcode('qrReaderRMT');
+        try {
+            await qrScannerRMT.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1.0 },
+                async decodedText => {
+                    if (qrRmtSedangMemproses) return;
+                    qrRmtSedangMemproses = true;
+                    const uid = normalisasiUidKadRMT(decodedText);
+                    paparStatusImbasRMT('Kod QR dikesan. Sedang mengesahkan pengambilan makanan...', '#0f766e');
+                    await hentiImbasQrRMT();
+                    await prosesPengesahanAmbilRMT(uid, 'QR');
+                },
+                () => {}
+            );
+            document.getElementById('btnHentiImbasRMT').style.display = 'block';
+            paparStatusImbasRMT('📷 Kamera aktif. Halakan kamera ke kod QR kad murid ketika mengambil makanan.', '#0f766e');
+        } catch (error) {
+            await hentiImbasQrRMT();
+            paparStatusImbasRMT(`Kamera QR tidak dapat dibuka: ${error.message || error}`, '#b91c1c');
+            alert('Tidak dapat membuka kamera. Benarkan akses kamera dan pastikan laman dibuka melalui HTTPS.');
+        }
+    }
+
+    async function hentiImbasQrRMT() {
+        if (qrScannerRMT) {
+            try { await qrScannerRMT.stop(); } catch (e) {}
+            try { qrScannerRMT.clear(); } catch (e) {}
+            qrScannerRMT = null;
+        }
+        const reader = document.getElementById('qrReaderRMT');
+        if (reader) {
+            reader.innerHTML = '';
+            reader.style.display = 'none';
+        }
+        qrRmtSedangMemproses = false;
+        const btnStop = document.getElementById('btnHentiImbasRMT');
+        if (btnStop && !modImbasRMTAktif) btnStop.style.display = 'none';
+    }
+
+    async function hentiSemuaImbasanRMT() {
+        modImbasRMTAktif = false;
+        if (nfcReaderInstance) nfcReaderInstance.onreading = urusTagNfc;
+        await hentiImbasQrRMT();
+        const btnStop = document.getElementById('btnHentiImbasRMT');
+        if (btnStop) btnStop.style.display = 'none';
+        paparStatusImbasRMT('Imbasan pengesahan RMT dihentikan. Rekod pengesahan yang telah disimpan tidak dipadam.');
+    }
+
+    function kedudukanTahapSenaraiRMT(m) {
+        const tahap = String(m && m.tahun != null ? m.tahun : '').trim().toUpperCase();
+        const padanTahun = tahap.match(/^(?:TAHUN\s*)?([1-6])$/);
+        if (padanTahun) return Number(padanTahun[1]);
+        const khas = ['PPKI 1', 'PPKI 2', 'PRASEKOLAH'];
+        const indeksKhas = khas.indexOf(tahap);
+        if (indeksKhas >= 0) return 7 + indeksKhas;
+        return 20;
+    }
+
+    function bandingKelasSenaraiRMT(a, b) {
+        const kedudukanKelas = susunanKelasDashboard();
+        const namaA = String(a && a.namaKelas || '').trim().toUpperCase();
+        const namaB = String(b && b.namaKelas || '').trim().toUpperCase();
+        const indeksA = kedudukanKelas.indexOf(namaA);
+        const indeksB = kedudukanKelas.indexOf(namaB);
+        const rankA = indeksA < 0 ? 999 : indeksA;
+        const rankB = indeksB < 0 ? 999 : indeksB;
+        if (rankA !== rankB) return rankA - rankB;
+        return namaA.localeCompare(namaB, 'ms');
+    }
+
     async function renderRMT() {
         const tarikh = document.getElementById('tarikhRMT').value;
         const stat = document.getElementById('statRMT');
+        const statPengesahan = document.getElementById('statPengesahanRMT');
         const container = document.getElementById('listRMTTable');
-        stat.innerText = "Memuat data..."; container.innerHTML = "";
+        stat.innerText = 'Memuat data...';
+        statPengesahan.innerText = 'Memuatkan pengesahan makanan...';
+        container.innerHTML = '';
+        if (!tarikh) {
+            stat.innerText = 'Sila pilih tarikh.';
+            statPengesahan.innerText = 'Pilih tarikh untuk melihat pengesahan makanan.';
+            return;
+        }
 
-        const snapHadir = await db.ref('kehadiran/' + tarikh).once('value');
-        const dataHadir = snapHadir.val() || {};
-        let listRMT = databaseMurid.filter(m => m.rmt === true || m.rmt === "true"); 
-        
-        listRMT.sort((a,b) => {
-            if (String(a.tahun) !== String(b.tahun)) return String(a.tahun).localeCompare(String(b.tahun), 'ms', { numeric: true });
-            if (a.namaKelas !== b.namaKelas) return a.namaKelas.localeCompare(b.namaKelas);
-            return a.nama.localeCompare(b.nama);
-        });
+        try {
+            const [snapHadir, snapPengesahan] = await Promise.all([
+                db.ref('kehadiran/' + tarikh).once('value'),
+                db.ref('pengesahanRMT/' + tarikh).once('value')
+            ]);
+            const dataHadir = snapHadir.val() || {};
+            const dataPengesahan = snapPengesahan.val() || {};
+            let listRMT = databaseMurid.filter(m => m.rmt === true || m.rmt === 'true');
 
-        let hadirCount = 0;
-        listRMT.forEach(m => {
-            const isHadir = dataHadir[m.uid] === true;
-            if(isHadir) hadirCount++;
-            container.innerHTML += `
-            <div class="murid-item" style="display:flex; justify-content:space-between; align-items:center;">
-                <div><b>${escapeHtml(m.nama)}</b><div style="font-size:0.75rem; color:var(--gray-600);">${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</div></div>
-                <div style="display:flex; gap:8px;">
-                    <button class="btn-aksi" style="background:${isHadir?'var(--success)':'#cbd5e1'}; padding:8px 12px;" onclick="setKehadiranRMT('${m.uid}', true)">
-                        HADIR
-                    </button>
-                    <button class="btn-aksi" style="background:${!isHadir?'var(--danger)':'#cbd5e1'}; padding:8px 12px;" onclick="setKehadiranRMT('${m.uid}', false)">
-                        TIADA
-                    </button>
-                </div>
-            </div>`;
-        });
-        stat.innerHTML = `<div style="font-size:2.2rem; font-weight:800;">${hadirCount} / ${listRMT.length}</div>`;
+            // Susunan senarai RMT: Tahun 1 hingga Tahun 6 terlebih dahulu,
+            // setiap tahun mengikut susunan kelas dashboard (ZAMRUD, DELIMA,
+            // kemudian kelas tambahan). Aliran khas dikekalkan di bahagian akhir.
+            listRMT.sort((a, b) => {
+                const rankTahapA = kedudukanTahapSenaraiRMT(a);
+                const rankTahapB = kedudukanTahapSenaraiRMT(b);
+                if (rankTahapA !== rankTahapB) return rankTahapA - rankTahapB;
+                const bandinganKelas = bandingKelasSenaraiRMT(a, b);
+                if (bandinganKelas !== 0) return bandinganKelas;
+                return String(a.nama || '').localeCompare(String(b.nama || ''), 'ms');
+            });
+
+            let hadirCount = 0;
+            let sudahAmbilCount = 0;
+            if (!listRMT.length) {
+                container.innerHTML = '<div class="murid-item" style="text-align:center;color:var(--gray-600);">Tiada murid ditandakan sebagai penerima RMT.</div>';
+            }
+
+            let kumpulanSemasa = '';
+            listRMT.forEach(m => {
+                const isHadir = dataHadir[m.uid] === true;
+                const pengesahan = dataPengesahan[m.uid] || {};
+                const sudahAmbil = pengesahan.diambil === true;
+                if (isHadir) hadirCount++;
+                if (sudahAmbil) sudahAmbilCount++;
+
+                const kunciKumpulan = `${String(m.tahun || '').trim().toUpperCase()}|${String(m.namaKelas || '').trim().toUpperCase()}`;
+                if (kunciKumpulan !== kumpulanSemasa) {
+                    kumpulanSemasa = kunciKumpulan;
+                    const labelKumpulan = formatKedudukanMurid(m).toUpperCase();
+                    const bilMuridKumpulan = listRMT.filter(x =>
+                        String(x.tahun || '').trim().toUpperCase() === String(m.tahun || '').trim().toUpperCase() &&
+                        String(x.namaKelas || '').trim().toUpperCase() === String(m.namaKelas || '').trim().toUpperCase()
+                    ).length;
+                    container.innerHTML += `
+                    <div class="rmt-kepala-kelas" style="margin:16px 0 8px; padding:11px 14px; background:#fff7ed; border:1px solid #fed7aa; border-left:5px solid var(--rmt); border-radius:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                        <b style="font-size:.92rem; color:#9a3412;">${escapeHtml(labelKumpulan)}</b>
+                        <span style="font-size:.7rem; font-weight:800; color:#9a3412; white-space:nowrap;">${bilMuridKumpulan} MURID RMT</span>
+                    </div>`;
+                }
+
+                const butiranPengesahan = sudahAmbil
+                    ? `Disahkan melalui ${escapeHtml(pengesahan.kaedah || 'MANUAL')} • ${escapeHtml(formatMasaPengesahanRMT(pengesahan.timestamp))} • ${escapeHtml(pengesahan.disahkanOleh || 'Guru')}`
+                    : (pengesahan.tindakanTerakhir === 'PENGESAHAN_DIBATALKAN'
+                        ? `Pengesahan dibatalkan • ${escapeHtml(pengesahan.disahkanOleh || 'Guru')}`
+                        : 'Belum ada pengesahan pengambilan makanan.');
+                const butangPengesahan = sudahAmbil
+                    ? `<button class="btn-aksi" style="background:#b91c1c; max-width:190px; padding:9px 11px;" onclick="setPengesahanAmbilRMT('${escapeHtml(m.uid)}', false, 'MANUAL')">BATALKAN</button>`
+                    : `<button class="btn-aksi" style="background:${isHadir ? '#047857' : '#cbd5e1'}; color:${isHadir ? '#fff' : '#64748b'}; max-width:190px; padding:9px 11px;" ${isHadir ? '' : 'disabled'} onclick="setPengesahanAmbilRMT('${escapeHtml(m.uid)}', true, 'MANUAL')">SAHKAN AMBIL</button>`;
+
+                container.innerHTML += `
+                <div class="murid-item">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                        <div style="min-width:0;"><b>${escapeHtml(m.nama)}</b><div style="font-size:0.75rem; color:var(--gray-600);">${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</div></div>
+                        <span style="font-size:.68rem; font-weight:800; padding:5px 8px; border-radius:9px; white-space:nowrap; background:${isHadir ? '#dcfce7' : '#fee2e2'}; color:${isHadir ? '#166534' : '#991b1b'};">${isHadir ? 'HADIR SEKOLAH' : 'TIDAK HADIR'}</span>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <button class="btn-aksi" style="background:${isHadir?'var(--success)':'#cbd5e1'}; padding:8px 12px;" onclick="setKehadiranRMT('${escapeHtml(m.uid)}', true)">HADIR</button>
+                        <button class="btn-aksi" style="background:${!isHadir?'var(--danger)':'#cbd5e1'}; padding:8px 12px;" onclick="setKehadiranRMT('${escapeHtml(m.uid)}', false)">TIADA</button>
+                    </div>
+                    <div style="margin-top:12px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:170px;">
+                            <div style="font-size:.76rem; font-weight:800; color:${sudahAmbil ? '#047857' : '#92400e'};">${sudahAmbil ? '✅ MAKANAN TELAH DIAMBIL' : '◷ BELUM DISAHKAN MENGAMBIL MAKANAN'}</div>
+                            <div style="font-size:.68rem; color:#64748b; margin-top:3px;">${butiranPengesahan}</div>
+                        </div>
+                        ${butangPengesahan}
+                    </div>
+                </div>`;
+            });
+
+            stat.innerHTML = `<div style="font-size:2.2rem; font-weight:800;">${hadirCount} / ${listRMT.length}</div><div style="font-size:.8rem; font-weight:700;">KEHADIRAN SEKOLAH PENERIMA RMT</div>`;
+            statPengesahan.innerHTML = `<div style="font-size:1.65rem; font-weight:900;">${sudahAmbilCount} / ${listRMT.length}</div><div style="font-size:.78rem;">MURID DISAHKAN TELAH MENGAMBIL MAKANAN RMT</div><div style="font-size:.68rem; margin-top:4px; font-weight:500;">Pengesahan makanan direkod berasingan daripada kehadiran sekolah.</div>`;
+        } catch (error) {
+            console.error('Gagal memuatkan kehadiran/pengesahan RMT:', error);
+            stat.innerText = 'Data kehadiran RMT tidak dapat dimuatkan.';
+            statPengesahan.innerText = `Data pengesahan makanan tidak dapat dimuatkan: ${error.message || error}`;
+        }
     }
 
     function bukaDisiplin() {
@@ -3586,15 +3948,46 @@ Semak sambungan Firebase dan Database Rules bagi laluan tetapanSistem/paparanMen
             html += `</tbody></table>`;
             target.innerHTML = html;
         } else if(jenis === 'rmt') {
-            subTajuk.innerText = `LAPORAN PENERIMA RMT BULAN ${bln}/${thnBln}`;
+            subTajuk.innerText = `LAPORAN PENERIMA & PENGESAHAN PENGAMBILAN MAKANAN RMT BULAN ${bln}/${thnBln}`;
             let senarai = databaseMurid.filter(m => (m.rmt === true || m.rmt === "true") && scarcityCheck(m, thn, kls));
             senarai.sort((a,b) => a.nama.localeCompare(b.nama));
 
-            let html = `<table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>TAHUN/KELAS</th></tr></thead><tbody>`;
+            let html = `<h4>SENARAI MURID LAYAK RMT</h4><table class="print-table"><thead><tr><th>BIL</th><th>NAMA MURID</th><th>TAHUN/KELAS</th></tr></thead><tbody>`;
             senarai.forEach((m, idx) => {
                 html += `<tr><td>${idx+1}</td><td>${escapeHtml(m.nama)}</td><td>${escapeHtml(formatKedudukanMurid(m).toUpperCase())}</td></tr>`;
             });
             html += `</tbody></table>`;
+
+            const snapPengesahanRMT = await db.ref('pengesahanRMT').once('value');
+            const semuaPengesahanRMT = snapPengesahanRMT.val() || {};
+            const bulanDipilih = `${thnBln}-${bln}`;
+            const rekodPengambilan = [];
+            Object.entries(semuaPengesahanRMT).forEach(([tarikhRekod, dataUid]) => {
+                if (!String(tarikhRekod).startsWith(bulanDipilih)) return;
+                Object.entries(dataUid || {}).forEach(([uid, r]) => {
+                    if (!r || r.diambil !== true) return;
+                    const muridSemasa = databaseMurid.find(m => String(m.uid) === String(uid));
+                    const tahunRekod = String(r.tahun || (muridSemasa && muridSemasa.tahun) || '-');
+                    const kelasRekod = String(r.namaKelas || (muridSemasa && muridSemasa.namaKelas) || '-');
+                    if (thn !== 'ALL' && tahunRekod !== String(thn)) return;
+                    if (kls !== 'ALL' && kelasRekod.toUpperCase() !== String(kls).toUpperCase()) return;
+                    rekodPengambilan.push({
+                        tarikh: tarikhRekod,
+                        nama: r.nama || (muridSemasa && muridSemasa.nama) || uid,
+                        tahun: tahunRekod,
+                        kelas: kelasRekod,
+                        kaedah: r.kaedah || '-',
+                        timestamp: Number(r.timestamp || 0),
+                        disahkanOleh: r.disahkanOleh || '-'
+                    });
+                });
+            });
+            rekodPengambilan.sort((a,b) => a.tarikh.localeCompare(b.tarikh) || a.nama.localeCompare(b.nama, 'ms'));
+            const barisPengambilan = rekodPengambilan.map((r, idx) => {
+                const masa = r.timestamp ? new Intl.DateTimeFormat('ms-MY', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hour12:true }).format(new Date(r.timestamp)) : '-';
+                return `<tr><td>${idx+1}</td><td>${escapeHtml(r.tarikh)}</td><td><b>${escapeHtml(r.nama)}</b></td><td>${escapeHtml(formatLokasiMurid(r.tahun, r.kelas))}</td><td>${escapeHtml(r.kaedah)}</td><td>${escapeHtml(masa)}</td><td>${escapeHtml(r.disahkanOleh)}</td></tr>`;
+            }).join('');
+            html += `<h4 style="margin-top:24px;">REKOD PENGESAHAN MURID MENGAMBIL MAKANAN RMT</h4><p>Jumlah pengesahan pengambilan makanan: <b>${rekodPengambilan.length}</b></p><table class="print-table"><thead><tr><th>BIL</th><th>TARIKH</th><th>NAMA MURID</th><th>TAHUN/KELAS</th><th>KAEDAH</th><th>MASA</th><th>DISAHKAN OLEH</th></tr></thead><tbody>${barisPengambilan || '<tr><td colspan="7" style="text-align:center">Tiada pengesahan pengambilan makanan RMT untuk bulan ini.</td></tr>'}</tbody></table>`;
             target.innerHTML = html;
         } else if(jenis === 'disiplin') {
             subTajuk.innerText = `LAPORAN REKOD DISIPLIN BULAN ${bln}/${thnBln}`;
